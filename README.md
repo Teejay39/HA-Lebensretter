@@ -6,6 +6,13 @@ Eine Integration für Home Assistant, die aus den Benachrichtigungen der Ersthel
 Entitäten und Ereignisse macht. Wirst du zu einer Reanimation alarmiert, kann dein Zuhause reagieren:
 Musik pausieren, das Licht auf dem Weg nach draußen einschalten, deine Familie informieren und ein Logbuch führen.
 
+<p align="center">
+  <img src="docs/images/benachrichtigungen.png" alt="Benachrichtigungen an Angehörige: alarmiert, wieder zu Hause, Probealarm" width="360">
+  <img src="docs/images/geraet.png" alt="Die Entitäten der Integration während eines Einsatzes" width="360">
+</p>
+
+<sub>Die Bilder sind Beispieldarstellungen mit Beispieldaten.</sub>
+
 > [!IMPORTANT]
 > Dies ist ein **inoffizielles** Projekt. Es stammt nicht vom Region der Lebensretter e.V., wird von ihm nicht unterstützt und spricht nicht mit dessen Servern.
 > Es **ersetzt niemals den Alarm der App**, sondern steuert nur dein Zuhause. Lass die App so eingerichtet, wie der Verein es beschreibt.
@@ -59,7 +66,7 @@ Musik pausieren, das Licht auf dem Weg nach draußen einschalten, deine Familie 
 | Nachricht bei Heimkehr | an | Informiert sie, wenn du zurück bist |
 | Kalender für das Einsatzlogbuch | keiner | Ein Eintrag pro echtem Alarm |
 | Einsatz endet automatisch nach | 60 min | |
-| App-Paketname (optional) | leer | Nur Benachrichtigungen dieser App annehmen |
+| App-Paketname (optional) | leer | Kann leer bleiben. Sonst zählen nur Benachrichtigungen der Android-App mit dieser internen Kennung |
 
 ## Entitäten
 

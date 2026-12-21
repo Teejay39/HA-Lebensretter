@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.1.1
+
+- **Neu:** Beispielbilder in der README.
+- **Geändert:** Das Feld **App-Paketname** erklärt jetzt in der Einrichtung, wofür es da ist.
+
 ## 0.1.0
 
 - **Neu:** Erste Version von Lebensretter (inoffiziell). Die Integration liest die Benachrichtigungen der App Region der Lebensretter über die Home Assistant Companion App (Android).

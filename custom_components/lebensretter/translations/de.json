@@ -20,6 +20,9 @@
           "calendar": "Kalender für das Einsatzlogbuch",
           "duration_minutes": "Einsatz endet automatisch nach",
           "package": "App-Paketname (optional)"
+        },
+        "data_description": {
+          "package": "Kann leer bleiben. Damit zählen nur Benachrichtigungen dieser einen Android-App (interne Kennung, steht beim Benachrichtigungssensor im Attribut „package“)."
         }
       }
     },
@@ -39,6 +42,9 @@
           "calendar": "Kalender für das Einsatzlogbuch",
           "duration_minutes": "Einsatz endet automatisch nach",
           "package": "App-Paketname (optional)"
+        },
+        "data_description": {
+          "package": "Kann leer bleiben. Damit zählen nur Benachrichtigungen dieser einen Android-App (interne Kennung, steht beim Benachrichtigungssensor im Attribut „package“)."
         }
       }
     }

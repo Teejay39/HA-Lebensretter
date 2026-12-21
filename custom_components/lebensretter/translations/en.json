@@ -20,6 +20,9 @@
           "calendar": "Calendar for the incident log",
           "duration_minutes": "End incident automatically after",
           "package": "App package name (optional)"
+        },
+        "data_description": {
+          "package": "Can stay empty. Only notifications of this Android app count (its internal ID, see the attribute “package” of the notification sensor)."
         }
       }
     },
@@ -39,6 +42,9 @@
           "calendar": "Calendar for the incident log",
           "duration_minutes": "End incident automatically after",
           "package": "App package name (optional)"
+        },
+        "data_description": {
+          "package": "Can stay empty. Only notifications of this Android app count (its internal ID, see the attribute “package” of the notification sensor)."
         }
       }
     }
