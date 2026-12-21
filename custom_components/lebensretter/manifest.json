@@ -1,0 +1,12 @@
+{
+  "domain": "lebensretter",
+  "name": "Lebensretter (inoffiziell)",
+  "after_dependencies": ["mobile_app", "calendar", "person"],
+  "codeowners": ["@Teejay39"],
+  "config_flow": true,
+  "documentation": "https://github.com/Teejay39/HA-Lebensretter",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/Teejay39/HA-Lebensretter/issues",
+  "version": "0.1.0"
+}

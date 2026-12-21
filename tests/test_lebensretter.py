@@ -1,0 +1,175 @@
+from datetime import timedelta
+
+import pytest
+from homeassistant.config_entries import SOURCE_USER
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed, async_mock_service
+
+SRC = "sensor.phone_last_notification"
+
+
+@pytest.fixture(autouse=True)
+def auto(enable_custom_integrations):
+    yield
+
+
+async def setup(hass, options=None):
+    hass.states.async_set(SRC, "unknown")
+    entry = MockConfigEntry(domain="lebensretter", title="Lebensretter", data={"source_entity": SRC}, options=options or {})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry
+
+
+async def notify(hass, title, text, age=0):
+    post = int((dt_util.utcnow().timestamp() - age) * 1000)
+    hass.states.async_set(SRC, text, {"android.title": title, "android.text": text, "post_time": post})
+    await hass.async_block_till_done()
+
+
+def get(hass, entity):
+    return hass.states.get(entity).state
+
+
+ALARM = ("Alarm! Notfall in Deiner Nähe 🚨", "Neuer Alarm, bitte reagiere schnellstmöglich!")
+
+
+async def test_alarm_flow(hass):
+    entry = await setup(hass)
+    print(sorted(s.entity_id for s in hass.states.async_all() if "lebensretter" in s.entity_id))
+    events = []
+    hass.bus.async_listen("state_changed", lambda e: events.append(e.data["new_state"].attributes.get("event_type"))
+                          if e.data["entity_id"].startswith("event.") else None)
+    await notify(hass, "News", "Neuer Alarm in der App lesen")
+    assert get(hass, "binary_sensor.lebensretter_alarm") == "off"
+    await notify(hass, *ALARM, age=900)
+    assert get(hass, "binary_sensor.lebensretter_alarm") == "off"
+    await notify(hass, *ALARM)
+    assert get(hass, "binary_sensor.lebensretter_alarm") == "on"
+    assert get(hass, "sensor.lebensretter_status") == "alarmiert"
+    assert get(hass, "sensor.lebensretter_alarm_count") == "1"
+    await notify(hass, "Einsatzstelle erreicht 📌", "Bitte Ankunft bestätigen.")
+    assert get(hass, "sensor.lebensretter_status") == "vor_ort"
+    await notify(hass, "Einsatz abgeschlossen ✅", "Der Alarm wurde automatisch beendet.")
+    assert get(hass, "sensor.lebensretter_status") == "vor_ort"
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=61))
+    await hass.async_block_till_done()
+    assert get(hass, "sensor.lebensretter_status") == "ruhe"
+    assert [e for e in events if e] == ["alarm", "einsatzstelle", "beendet"]
+
+    # Gespeicherter Stand übersteht das Neuladen
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=62))
+    await hass.async_block_till_done()
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert get(hass, "sensor.lebensretter_alarm_count") == "1"
+
+
+async def press(hass, entity):
+    await hass.services.async_call("button", "press", {"entity_id": entity}, blocking=True)
+    await hass.async_block_till_done()
+
+
+async def test_probe_and_buttons(hass):
+    await setup(hass)
+    await press(hass, "button.lebensretter_announce_test_alarm")
+    await notify(hass, *ALARM)
+    state = hass.states.get("binary_sensor.lebensretter_alarm")
+    assert state.state == "on" and state.attributes["probealarm"] is True
+    assert get(hass, "sensor.lebensretter_alarm_count") == "0"
+    assert get(hass, "sensor.lebensretter_last_alarm") == "unknown"
+    await press(hass, "button.lebensretter_end_incident")
+    assert get(hass, "binary_sensor.lebensretter_alarm") == "off"
+    await press(hass, "button.lebensretter_trigger_test")
+    assert get(hass, "binary_sensor.lebensretter_alarm") == "on"
+    assert get(hass, "sensor.lebensretter_alarm_count") == "0"
+
+
+async def test_config_and_options_flow(hass):
+    hass.states.async_set(SRC, "unknown")
+    result = await hass.config_entries.flow.async_init("lebensretter", context={"source": SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"source_entity": SRC})
+    assert result["step_id"] == "settings"
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"duration_minutes": 45})
+    await hass.async_block_till_done()
+    assert result["type"] == "create_entry"
+    entry = result["result"]
+    assert entry.options["duration_minutes"] == 45
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"duration_minutes": 30})
+    await hass.async_block_till_done()
+    assert entry.options["duration_minutes"] == 30
+
+
+OPTIONS = {
+    "person": "person.alex",
+    "notify_services": ["mobile_app_partner"],
+    "calendar": "calendar.log",
+    "duration_minutes": 60,
+}
+
+
+async def setup_full(hass):
+    hass.states.async_set("person.alex", "home", {"friendly_name": "Alex"})
+    messages = async_mock_service(hass, "notify", "mobile_app_partner")
+    log = async_mock_service(hass, "calendar", "create_event")
+    await setup(hass, OPTIONS)
+    return messages, log
+
+
+async def move(hass, freezer, state, minutes):
+    freezer.tick(timedelta(minutes=minutes))
+    async_fire_time_changed(hass)
+    hass.states.async_set("person.alex", state, {"friendly_name": "Alex"})
+    await hass.async_block_till_done()
+
+
+async def test_return_home(hass, freezer):
+    messages, log = await setup_full(hass)
+    await notify(hass, *ALARM)
+    assert messages == []
+    await move(hass, freezer, "not_home", 2)
+    await move(hass, freezer, "home", 20)
+    assert get(hass, "binary_sensor.lebensretter_alarm") == "off"
+    assert [c.data["message"] for c in messages] == ["Alex ist wieder zu Hause."]
+    assert len(log) == 1 and log[0].data["description"] == "Ende: heimkehr"
+    assert log[0].data["end_date_time"] - log[0].data["start_date_time"] == timedelta(minutes=22)
+
+
+async def test_gps_jump_is_ignored(hass, freezer):
+    messages, log = await setup_full(hass)
+    await notify(hass, *ALARM)
+    await move(hass, freezer, "not_home", 1)
+    await move(hass, freezer, "home", 1)
+    assert get(hass, "binary_sensor.lebensretter_alarm") == "on"
+    assert messages == [] and log == []
+
+
+async def test_long_incident_waits_for_return(hass, freezer):
+    messages, log = await setup_full(hass)
+    await notify(hass, *ALARM)
+    await move(hass, freezer, "not_home", 2)
+    freezer.tick(timedelta(minutes=90))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert get(hass, "binary_sensor.lebensretter_alarm") == "on"
+    await move(hass, freezer, "home", 5)
+    assert len(messages) == 1 and len(log) == 1
+
+
+async def test_probe_sends_nothing(hass, freezer):
+    messages, log = await setup_full(hass)
+    await press(hass, "button.lebensretter_trigger_test")
+    await move(hass, freezer, "not_home", 2)
+    await move(hass, freezer, "home", 20)
+    assert messages == [] and log == []
+
+
+async def test_timeout_logs_without_message(hass, freezer):
+    messages, log = await setup_full(hass)
+    await notify(hass, *ALARM)
+    freezer.tick(timedelta(minutes=61))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert messages == [] and log[0].data["description"] == "Ende: zeitablauf"

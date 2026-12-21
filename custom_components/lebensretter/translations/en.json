@@ -1,0 +1,95 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up Lebensretter",
+        "description": "Pick your phone's 'Last notification' sensor.",
+        "data": {
+          "source_entity": "Notification sensor"
+        }
+      },
+      "settings": {
+        "title": "Settings",
+        "description": "All optional, can be changed later.",
+        "data": {
+          "person": "Person (to detect the return home)",
+          "person_name": "Name used in messages",
+          "notify_services": "Phones of relatives to notify",
+          "notify_on_alarm": "Message on alarm",
+          "notify_on_return": "Message on return home",
+          "calendar": "Calendar for the incident log",
+          "duration_minutes": "End incident automatically after",
+          "package": "App package name (optional)"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "This sensor is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "person": "Person (to detect the return home)",
+          "person_name": "Name used in messages",
+          "notify_services": "Phones of relatives to notify",
+          "notify_on_alarm": "Message on alarm",
+          "notify_on_return": "Message on return home",
+          "calendar": "Calendar for the incident log",
+          "duration_minutes": "End incident automatically after",
+          "package": "App package name (optional)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "alarm": {
+        "name": "Alarm"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "ruhe": "Idle",
+          "alarmiert": "Alerted",
+          "vor_ort": "On scene"
+        }
+      },
+      "last_alarm": {
+        "name": "Last alarm"
+      },
+      "count": {
+        "name": "Alarm count"
+      }
+    },
+    "event": {
+      "einsatz": {
+        "name": "Incident",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "alarm": "Alarm",
+              "probealarm": "Test alarm",
+              "einsatzstelle": "On scene",
+              "beendet": "Ended"
+            }
+          }
+        }
+      }
+    },
+    "button": {
+      "announce_probe": {
+        "name": "Announce test alarm"
+      },
+      "test": {
+        "name": "Trigger test"
+      },
+      "end": {
+        "name": "End incident"
+      }
+    }
+  }
+}

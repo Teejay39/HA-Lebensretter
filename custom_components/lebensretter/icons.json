@@ -1,0 +1,36 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "alarm": {
+        "default": "mdi:heart-outline",
+        "state": {
+          "on": "mdi:heart-pulse"
+        }
+      }
+    },
+    "sensor": {
+      "status": {
+        "default": "mdi:ambulance"
+      },
+      "count": {
+        "default": "mdi:counter"
+      }
+    },
+    "event": {
+      "einsatz": {
+        "default": "mdi:heart-flash"
+      }
+    },
+    "button": {
+      "announce_probe": {
+        "default": "mdi:test-tube"
+      },
+      "test": {
+        "default": "mdi:play-circle"
+      },
+      "end": {
+        "default": "mdi:check-circle"
+      }
+    }
+  }
+}

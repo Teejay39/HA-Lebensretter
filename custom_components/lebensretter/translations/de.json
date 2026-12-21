@@ -1,0 +1,95 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Lebensretter einrichten",
+        "description": "Wähle den Sensor „Letzte Benachrichtigung“ deines Handys.",
+        "data": {
+          "source_entity": "Benachrichtigungssensor"
+        }
+      },
+      "settings": {
+        "title": "Einstellungen",
+        "description": "Alles optional und später änderbar.",
+        "data": {
+          "person": "Person (für Heimkehr-Erkennung)",
+          "person_name": "Name in Nachrichten",
+          "notify_services": "Angehörige benachrichtigen",
+          "notify_on_alarm": "Nachricht beim Alarm",
+          "notify_on_return": "Nachricht bei Heimkehr",
+          "calendar": "Kalender für das Einsatzlogbuch",
+          "duration_minutes": "Einsatz endet automatisch nach",
+          "package": "App-Paketname (optional)"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Dieser Sensor ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "person": "Person (für Heimkehr-Erkennung)",
+          "person_name": "Name in Nachrichten",
+          "notify_services": "Angehörige benachrichtigen",
+          "notify_on_alarm": "Nachricht beim Alarm",
+          "notify_on_return": "Nachricht bei Heimkehr",
+          "calendar": "Kalender für das Einsatzlogbuch",
+          "duration_minutes": "Einsatz endet automatisch nach",
+          "package": "App-Paketname (optional)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "alarm": {
+        "name": "Alarm"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "ruhe": "Ruhe",
+          "alarmiert": "Alarmiert",
+          "vor_ort": "Vor Ort"
+        }
+      },
+      "last_alarm": {
+        "name": "Letzter Alarm"
+      },
+      "count": {
+        "name": "Anzahl Alarme"
+      }
+    },
+    "event": {
+      "einsatz": {
+        "name": "Einsatz",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "alarm": "Alarm",
+              "probealarm": "Probealarm",
+              "einsatzstelle": "Einsatzstelle erreicht",
+              "beendet": "Beendet"
+            }
+          }
+        }
+      }
+    },
+    "button": {
+      "announce_probe": {
+        "name": "Probealarm ankündigen"
+      },
+      "test": {
+        "name": "Test auslösen"
+      },
+      "end": {
+        "name": "Einsatz beenden"
+      }
+    }
+  }
+}

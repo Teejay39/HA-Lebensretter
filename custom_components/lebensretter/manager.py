@@ -1,0 +1,303 @@
+"""Wertet die Benachrichtigungen aus und hält den Einsatzstatus."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from datetime import datetime, timedelta
+import logging
+from typing import Any
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.event import async_track_point_in_utc_time, async_track_state_change_event
+from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
+
+from .const import (
+    ALARM_TEXT,
+    ALARM_TITLE,
+    CALENDAR_SUMMARY,
+    CONF_CALENDAR,
+    CONF_DURATION,
+    CONF_NAME,
+    CONF_NOTIFY,
+    CONF_NOTIFY_ALARM,
+    CONF_NOTIFY_RETURN,
+    CONF_PACKAGE,
+    CONF_PERSON,
+    CONF_SOURCE,
+    DEFAULT_DURATION,
+    DOMAIN,
+    END_HOME,
+    END_MANUAL,
+    END_TIMEOUT,
+    EVENT_ALARM,
+    EVENT_END,
+    EVENT_ON_SCENE,
+    EVENT_PROBE,
+    MAX_AGE_SECONDS,
+    MAX_INCIDENT_HOURS,
+    MIN_AWAY_SECONDS,
+    MSG_ALARM,
+    MSG_PROBE,
+    MSG_RETURN,
+    MSG_TITLE,
+    ON_SCENE_TITLE,
+    PROBE_WINDOW_SECONDS,
+    STATUS_ALARM,
+    STATUS_IDLE,
+    STATUS_ON_SCENE,
+)
+
+_LOGGER = logging.getLogger(__name__)
+
+
+class LebensretterManager:
+    """Zustand eines Lebensretter-Handys."""
+
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+        self.hass = hass
+        self.entry = entry
+        self.status = STATUS_IDLE
+        self.probe = False
+        self.ends_at: datetime | None = None
+        self.last_alarm: datetime | None = None
+        self.count = 0
+        self.started_at: datetime | None = None
+        self.left_at: datetime | None = None
+        self.away_at_alarm = False
+        self.end_reason: str | None = None
+        self._probe_until: datetime | None = None
+        self._last_key: str | None = None
+        self._cancel_end: CALLBACK_TYPE | None = None
+        self._listeners: list[Callable[[str | None], None]] = []
+        self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
+
+    async def async_start(self) -> None:
+        data = await self._store.async_load() or {}
+        self.status = data.get("status", STATUS_IDLE)
+        self.probe = data.get("probe", False)
+        self.count = data.get("count", 0)
+        self._last_key = data.get("last_key")
+        self.last_alarm = _parse(data.get("last_alarm"))
+        self.ends_at = _parse(data.get("ends_at"))
+        self.started_at = _parse(data.get("started_at"))
+        self.left_at = _parse(data.get("left_at"))
+        self.away_at_alarm = data.get("away_at_alarm", False)
+        if self.status != STATUS_IDLE:
+            # Eine abgelaufene Zeit löst sofort aus, so landet der Einsatz noch im Kalender.
+            self._schedule_end(self.ends_at or dt_util.utcnow())
+        self.entry.async_on_unload(
+            async_track_state_change_event(
+                self.hass, [self.entry.data[CONF_SOURCE]], self._handle_notification
+            )
+        )
+        if person := self.entry.options.get(CONF_PERSON):
+            self.entry.async_on_unload(
+                async_track_state_change_event(self.hass, [person], self._handle_person)
+            )
+        self.entry.async_on_unload(self._cancel_timer)
+
+    async def async_save(self) -> None:
+        """Stand sofort sichern, etwa beim Neuladen nach geänderten Optionen."""
+        await self._store.async_save(self._data())
+
+    @callback
+    def async_add_listener(self, listener: Callable[[str | None], None]) -> CALLBACK_TYPE:
+        self._listeners.append(listener)
+        return lambda: self._listeners.remove(listener)
+
+    @callback
+    def _handle_notification(self, event: Event[EventStateChangedData]) -> None:
+        state = event.data["new_state"]
+        if state is None:
+            return
+        attrs = state.attributes
+        package = self.entry.options.get(CONF_PACKAGE, "").strip()
+        if package and attrs.get("package") != package:
+            return
+        title = str(attrs.get("android.title", ""))
+        text = str(attrs.get("android.text", ""))
+        if ALARM_TITLE in title and ALARM_TEXT in text:
+            kind = EVENT_ALARM
+        elif ON_SCENE_TITLE in title:
+            kind = EVENT_ON_SCENE
+        else:
+            return
+
+        # post_time kommt in Millisekunden. Alte oder doppelte Meldungen ignorieren.
+        post_time = attrs.get("post_time")
+        if post_time is not None:
+            try:
+                age = dt_util.utcnow().timestamp() - float(post_time) / 1000
+            except (TypeError, ValueError):
+                return
+            key = f"{kind}:{post_time}"
+            if age > MAX_AGE_SECONDS or key == self._last_key:
+                return
+            self._last_key = key
+
+        if kind == EVENT_ALARM:
+            probe = bool(self._probe_until and dt_util.utcnow() < self._probe_until)
+            self.async_alarm(probe)
+        elif self.status == STATUS_ALARM:
+            self.status = STATUS_ON_SCENE
+            self._publish(EVENT_ON_SCENE)
+
+    @property
+    def away(self) -> bool:
+        """Ist die hinterlegte Person nachweislich nicht zu Hause?"""
+        person = self.entry.options.get(CONF_PERSON)
+        state = self.hass.states.get(person) if person else None
+        return state is not None and state.state not in ("home", "unknown", "unavailable")
+
+    @property
+    def name(self) -> str:
+        if name := self.entry.options.get(CONF_NAME, "").strip():
+            return name
+        person = self.entry.options.get(CONF_PERSON)
+        state = self.hass.states.get(person) if person else None
+        return state.name if state else "Dein Lebensretter"
+
+    @callback
+    def async_alarm(self, probe: bool) -> None:
+        now = dt_util.utcnow()
+        if self.status != STATUS_IDLE and not self.probe:
+            # Ein Probealarm darf einen echten Einsatz nicht überschreiben.
+            if probe:
+                return
+            self._log_incident(now, END_TIMEOUT)
+        self.status = STATUS_ALARM
+        self.probe = probe
+        self._probe_until = None
+        self.started_at = now
+        self.left_at = None
+        self.away_at_alarm = self.away
+        self.end_reason = None
+        if not probe:
+            self.last_alarm = now
+            self.count += 1
+        minutes = self.entry.options.get(CONF_DURATION, DEFAULT_DURATION)
+        self._schedule_end(now + timedelta(minutes=minutes))
+        if self.entry.options.get(CONF_NOTIFY_ALARM, False):
+            self._notify(MSG_PROBE if probe else MSG_ALARM.format(name=self.name))
+        self._publish(EVENT_PROBE if probe else EVENT_ALARM)
+
+    @callback
+    def async_announce_probe(self) -> None:
+        self._probe_until = dt_util.utcnow() + timedelta(seconds=PROBE_WINDOW_SECONDS)
+
+    @callback
+    def _handle_person(self, event: Event[EventStateChangedData]) -> None:
+        old, new = event.data["old_state"], event.data["new_state"]
+        if self.status == STATUS_IDLE or old is None or new is None:
+            return
+        if new.state in ("unknown", "unavailable") or new.state == old.state:
+            return
+        now = dt_util.utcnow()
+        if new.state != "home":
+            if old.state == "home":
+                self.left_at = now
+                self._publish(None)
+            return
+        went_out = self.left_at and (now - self.left_at).total_seconds() >= MIN_AWAY_SECONDS
+        if went_out or (self.away_at_alarm and self.status == STATUS_ON_SCENE):
+            self.async_end(reason=END_HOME)
+        else:
+            self.left_at = None
+            self._publish(None)
+
+    @callback
+    def _handle_timeout(self, _now: datetime) -> None:
+        self._cancel_end = None
+        now = dt_util.utcnow()
+        if self.left_at and self.away and self.started_at:
+            latest = self.started_at + timedelta(hours=MAX_INCIDENT_HOURS)
+            if latest > now:
+                self._schedule_end(latest)
+                self._publish(None)
+                return
+        self.async_end(reason=END_TIMEOUT)
+
+    @callback
+    def async_end(self, reason: str = END_MANUAL) -> None:
+        self._cancel_timer()
+        if self.status == STATUS_IDLE:
+            return
+        if not self.probe:
+            self._log_incident(dt_util.utcnow(), reason)
+            if reason == END_HOME and self.entry.options.get(CONF_NOTIFY_RETURN, True):
+                self._notify(MSG_RETURN.format(name=self.name))
+        self.status, self.probe, self.ends_at = STATUS_IDLE, False, None
+        self.started_at = self.left_at = None
+        self.away_at_alarm = False
+        self.end_reason = reason
+        self._publish(EVENT_END)
+
+    @callback
+    def _notify(self, message: str) -> None:
+        for service in self.entry.options.get(CONF_NOTIFY, []):
+            self._call("notify", service.removeprefix("notify."), {"title": MSG_TITLE, "message": message})
+
+    @callback
+    def _log_incident(self, end: datetime, reason: str) -> None:
+        calendar = self.entry.options.get(CONF_CALENDAR)
+        if not calendar or not self.started_at:
+            return
+        # Bewusst nur Zeiten, keine Angaben zu Ort oder Patient.
+        self._call(
+            "calendar",
+            "create_event",
+            {
+                "entity_id": calendar,
+                "summary": CALENDAR_SUMMARY,
+                "description": f"Ende: {reason}",
+                "start_date_time": dt_util.as_local(self.started_at),
+                "end_date_time": dt_util.as_local(max(end, self.started_at + timedelta(minutes=1))),
+            },
+        )
+
+    @callback
+    def _call(self, domain: str, service: str, data: dict[str, Any]) -> None:
+        async def run() -> None:
+            try:
+                await self.hass.services.async_call(domain, service, data, blocking=True)
+            except HomeAssistantError as err:
+                _LOGGER.warning("Aktion %s.%s fehlgeschlagen: %s", domain, service, err)
+
+        self.entry.async_create_task(self.hass, run())
+
+    def _schedule_end(self, when: datetime) -> None:
+        self._cancel_timer()
+        self.ends_at = when
+        self._cancel_end = async_track_point_in_utc_time(self.hass, self._handle_timeout, when)
+
+    @callback
+    def _cancel_timer(self) -> None:
+        if self._cancel_end:
+            self._cancel_end()
+            self._cancel_end = None
+
+    @callback
+    def _publish(self, event_type: str | None) -> None:
+        for listener in list(self._listeners):
+            listener(event_type)
+        self._store.async_delay_save(self._data, 1)
+
+    def _data(self) -> dict[str, Any]:
+        return {
+            "status": self.status,
+            "probe": self.probe,
+            "count": self.count,
+            "last_key": self._last_key,
+            "last_alarm": self.last_alarm.isoformat() if self.last_alarm else None,
+            "ends_at": self.ends_at.isoformat() if self.ends_at else None,
+            "started_at": self.started_at.isoformat() if self.started_at else None,
+            "left_at": self.left_at.isoformat() if self.left_at else None,
+            "away_at_alarm": self.away_at_alarm,
+        }
+
+
+def _parse(value: str | None) -> datetime | None:
+    return dt_util.parse_datetime(value) if value else None
