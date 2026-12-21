@@ -1,2 +1,4 @@
 # Test dependencies (CI and local): pip install -r requirements_test.txt
 pytest-homeassistant-custom-component==0.13.375
+# Keep in step with the Home Assistant version of the package above
+habluetooth==7.1.2
