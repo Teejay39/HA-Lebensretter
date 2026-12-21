@@ -3,7 +3,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import LebensretterConfigEntry
-from .const import STATUS_IDLE
+from .const import STATUS_IDLE, STATUS_ON_SCENE
 from .entity import LebensretterEntity
 
 
@@ -20,4 +20,11 @@ class AlarmSensor(LebensretterEntity, BinarySensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict:
-        return {"probealarm": self.manager.probe, "endet_um": self.manager.ends_at, "unterwegs": self.manager.left_at is not None}
+        return {
+            "probealarm": self.manager.probe,
+            "seit": self.manager.started_at,
+            "endet_um": self.manager.ends_at,
+            "unterwegs": self.manager.left_at is not None,
+            "vor_ort": self.manager.status == STATUS_ON_SCENE,
+            "name": self.manager.name,
+        }

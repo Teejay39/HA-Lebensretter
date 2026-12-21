@@ -11,6 +11,13 @@ CONF_NOTIFY = "notify_services"
 CONF_NOTIFY_ALARM = "notify_on_alarm"
 CONF_NOTIFY_RETURN = "notify_on_return"
 CONF_CALENDAR = "calendar"
+CONF_NOTIFY_SELF = "notify_self"
+
+# Buttons in der Benachrichtigung an die alarmierte Person
+ACTION_DISMISS = "LEBENSRETTER_ABLEHNEN"
+ACTION_END = "LEBENSRETTER_ENDE"
+
+CARD_URL = "/lebensretter_static/lebensretter-card.js"
 
 DEFAULT_DURATION = 60
 PROBE_WINDOW_SECONDS = 300
@@ -23,6 +30,7 @@ MAX_INCIDENT_HOURS = 4
 END_HOME = "heimkehr"
 END_MANUAL = "manuell"
 END_TIMEOUT = "zeitablauf"
+END_DISMISSED = "nicht_angenommen"
 
 ALARM_TITLE = "Alarm! Notfall"
 ALARM_TEXT = "Neuer Alarm"
@@ -43,4 +51,6 @@ MSG_TITLE = "Lebensretter"
 MSG_ALARM = "{name} wurde zu einer Reanimation alarmiert."
 MSG_PROBE = "Probealarm: nur ein Test, kein echter Einsatz."
 MSG_RETURN = "{name} ist wieder zu Hause."
+MSG_DISMISSED = "{name} ist doch nicht im Einsatz."
+MSG_SELF = "Die Buttons gelten nur für dein Zuhause. Annehmen oder ablehnen musst du in der Lebensretter-App."
 CALENDAR_SUMMARY = "Lebensretter-Einsatz"

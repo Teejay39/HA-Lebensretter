@@ -30,6 +30,9 @@
       },
       "end": {
         "default": "mdi:check-circle"
+      },
+      "dismiss": {
+        "default": "mdi:close-circle"
       }
     }
   }

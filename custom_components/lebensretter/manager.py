@@ -15,6 +15,8 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    ACTION_DISMISS,
+    ACTION_END,
     ALARM_TEXT,
     ALARM_TITLE,
     CALENDAR_SUMMARY,
@@ -24,11 +26,13 @@ from .const import (
     CONF_NOTIFY,
     CONF_NOTIFY_ALARM,
     CONF_NOTIFY_RETURN,
+    CONF_NOTIFY_SELF,
     CONF_PACKAGE,
     CONF_PERSON,
     CONF_SOURCE,
     DEFAULT_DURATION,
     DOMAIN,
+    END_DISMISSED,
     END_HOME,
     END_MANUAL,
     END_TIMEOUT,
@@ -40,8 +44,10 @@ from .const import (
     MAX_INCIDENT_HOURS,
     MIN_AWAY_SECONDS,
     MSG_ALARM,
+    MSG_DISMISSED,
     MSG_PROBE,
     MSG_RETURN,
+    MSG_SELF,
     MSG_TITLE,
     ON_SCENE_TITLE,
     PROBE_WINDOW_SECONDS,
@@ -69,6 +75,7 @@ class LebensretterManager:
         self.away_at_alarm = False
         self.end_reason: str | None = None
         self._probe_until: datetime | None = None
+        self._app: str | None = None
         self._last_key: str | None = None
         self._cancel_end: CALLBACK_TYPE | None = None
         self._listeners: list[Callable[[str | None], None]] = []
@@ -85,6 +92,7 @@ class LebensretterManager:
         self.started_at = _parse(data.get("started_at"))
         self.left_at = _parse(data.get("left_at"))
         self.away_at_alarm = data.get("away_at_alarm", False)
+        self._app = data.get("app")
         if self.status != STATUS_IDLE:
             # Eine abgelaufene Zeit löst sofort aus, so landet der Einsatz noch im Kalender.
             self._schedule_end(self.ends_at or dt_util.utcnow())
@@ -97,6 +105,9 @@ class LebensretterManager:
             self.entry.async_on_unload(
                 async_track_state_change_event(self.hass, [person], self._handle_person)
             )
+        self.entry.async_on_unload(
+            self.hass.bus.async_listen("mobile_app_notification_action", self._handle_action)
+        )
         self.entry.async_on_unload(self._cancel_timer)
 
     async def async_save(self) -> None:
@@ -139,11 +150,20 @@ class LebensretterManager:
             self._last_key = key
 
         if kind == EVENT_ALARM:
+            self._app = attrs.get("package")
             probe = bool(self._probe_until and dt_util.utcnow() < self._probe_until)
             self.async_alarm(probe)
         elif self.status == STATUS_ALARM:
             self.status = STATUS_ON_SCENE
             self._publish(EVENT_ON_SCENE)
+
+    @callback
+    def _handle_action(self, event: Event) -> None:
+        action = event.data.get("action")
+        if action == f"{ACTION_DISMISS}_{self.entry.entry_id}":
+            self.async_dismiss()
+        elif action == f"{ACTION_END}_{self.entry.entry_id}":
+            self.async_end()
 
     @property
     def away(self) -> bool:
@@ -182,6 +202,7 @@ class LebensretterManager:
         self._schedule_end(now + timedelta(minutes=minutes))
         if self.entry.options.get(CONF_NOTIFY_ALARM, False):
             self._notify(MSG_PROBE if probe else MSG_ALARM.format(name=self.name))
+        self._notify_self()
         self._publish(EVENT_PROBE if probe else EVENT_ALARM)
 
     @callback
@@ -229,11 +250,51 @@ class LebensretterManager:
             self._log_incident(dt_util.utcnow(), reason)
             if reason == END_HOME and self.entry.options.get(CONF_NOTIFY_RETURN, True):
                 self._notify(MSG_RETURN.format(name=self.name))
+        self._finish(reason)
+
+    @callback
+    def async_dismiss(self) -> None:
+        """Alarm nicht angenommen: kein Logbuch, keine Heimkehr-Nachricht."""
+        self._cancel_timer()
+        if self.status == STATUS_IDLE:
+            return
+        # Wer vom Alarm erfahren hat, bekommt auch die Entwarnung.
+        if not self.probe and self.entry.options.get(CONF_NOTIFY_ALARM, False):
+            self._notify(MSG_DISMISSED.format(name=self.name))
+        self._finish(END_DISMISSED)
+
+    @callback
+    def _finish(self, reason: str) -> None:
         self.status, self.probe, self.ends_at = STATUS_IDLE, False, None
         self.started_at = self.left_at = None
         self.away_at_alarm = False
         self.end_reason = reason
+        self._send_self("clear_notification", {})
         self._publish(EVENT_END)
+
+    @callback
+    def _notify_self(self) -> None:
+        actions = []
+        if self._app and not self.probe:
+            actions.append({"action": "URI", "title": "App öffnen", "uri": f"app://{self._app}"})
+        actions += [
+            {"action": f"{ACTION_DISMISS}_{self.entry.entry_id}", "title": "Nicht angenommen"},
+            {"action": f"{ACTION_END}_{self.entry.entry_id}", "title": "Einsatz beenden"},
+        ]
+        # Leiser Kanal, damit nichts den Alarm der App überdeckt.
+        data = {"channel": "Lebensretter Buttons", "importance": "low", "sticky": "true", "actions": actions}
+        if self._app and not self.probe:
+            data["clickAction"] = f"app://{self._app}"
+        self._send_self(MSG_SELF, data, f"{MSG_TITLE} Probealarm" if self.probe else MSG_TITLE)
+
+    @callback
+    def _send_self(self, message: str, data: dict[str, Any], title: str | None = None) -> None:
+        if not (service := self.entry.options.get(CONF_NOTIFY_SELF)):
+            return
+        payload: dict[str, Any] = {"message": message, "data": {"tag": f"{DOMAIN}_{self.entry.entry_id}", **data}}
+        if title:
+            payload["title"] = title
+        self._call("notify", service.removeprefix("notify."), payload)
 
     @callback
     def _notify(self, message: str) -> None:
@@ -296,6 +357,7 @@ class LebensretterManager:
             "started_at": self.started_at.isoformat() if self.started_at else None,
             "left_at": self.left_at.isoformat() if self.left_at else None,
             "away_at_alarm": self.away_at_alarm,
+            "app": self._app,
         }
 
 

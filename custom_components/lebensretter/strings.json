@@ -12,6 +12,7 @@
         "title": "Settings",
         "description": "All optional, can be changed later.",
         "data": {
+          "notify_self": "My phone (notification with buttons)",
           "person": "Person (to detect the return home)",
           "person_name": "Name used in messages",
           "notify_services": "Phones of relatives to notify",
@@ -22,7 +23,8 @@
           "package": "App package name (optional)"
         },
         "data_description": {
-          "package": "Can stay empty. Only notifications of this Android app count (its internal ID, see the attribute “package” of the notification sensor)."
+          "package": "Can stay empty. Only notifications of this Android app count (its internal ID, see the attribute “package” of the notification sensor).",
+          "notify_self": "Gets a silent notification with buttons for your home when you are alerted."
         }
       }
     },
@@ -34,6 +36,7 @@
     "step": {
       "init": {
         "data": {
+          "notify_self": "My phone (notification with buttons)",
           "person": "Person (to detect the return home)",
           "person_name": "Name used in messages",
           "notify_services": "Phones of relatives to notify",
@@ -44,7 +47,8 @@
           "package": "App package name (optional)"
         },
         "data_description": {
-          "package": "Can stay empty. Only notifications of this Android app count (its internal ID, see the attribute “package” of the notification sensor)."
+          "package": "Can stay empty. Only notifications of this Android app count (its internal ID, see the attribute “package” of the notification sensor).",
+          "notify_self": "Gets a silent notification with buttons for your home when you are alerted."
         }
       }
     }
@@ -95,6 +99,9 @@
       },
       "end": {
         "name": "End incident"
+      },
+      "dismiss": {
+        "name": "Not accepted"
       }
     }
   }

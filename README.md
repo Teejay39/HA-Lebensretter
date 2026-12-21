@@ -9,6 +9,7 @@ Musik pausieren, das Licht auf dem Weg nach draußen einschalten, deine Familie 
 <p align="center">
   <img src="docs/images/benachrichtigungen.png" alt="Benachrichtigungen an Angehörige: alarmiert, wieder zu Hause, Probealarm" width="360">
   <img src="docs/images/geraet.png" alt="Die Entitäten der Integration während eines Einsatzes" width="360">
+  <img src="docs/images/karte.png" alt="Die Lebensretter-Karte während eines Einsatzes" width="360">
 </p>
 
 <sub>Die Bilder sind Beispieldarstellungen mit Beispieldaten.</sub>
@@ -23,6 +24,8 @@ Musik pausieren, das Licht auf dem Weg nach draußen einschalten, deine Familie 
 - **Einsatz-Ereignis** als Auslöser für Automationen: Alarm, Probealarm, Einsatzstelle erreicht, beendet
 - Nur der echte Alarm zählt: News und andere Meldungen der App werden ignoriert
 - **Erkennt deine Heimkehr:** Wähle deine `person`, und der Einsatz endet, wenn du zurück bist
+- **Benachrichtigung mit Buttons** auf deinem Handy: *Nicht angenommen*, *Einsatz beenden*, *App öffnen*
+- **Dashboard-Karte**, die rot pulsiert, solange ein Einsatz läuft
 - **Nachrichten an Angehörige:** „wieder zu Hause“ (standardmäßig an) und auf Wunsch „wurde alarmiert“
 - **Einsatzlogbuch** in einem beliebigen Home-Assistant-Kalender: nur Zeiten, kein Ort, keine Patientendaten
 - **Probealarme** werden als solche gekennzeichnet und weder gezählt noch protokolliert
@@ -60,6 +63,7 @@ Musik pausieren, das Licht auf dem Weg nach draußen einschalten, deine Familie 
 | Einstellung | Standard | Bedeutung |
 | --- | --- | --- |
 | Person (für Heimkehr-Erkennung) | keine | Erkennt, wann du wieder zu Hause bist |
+| Mein Handy (Benachrichtigung mit Buttons) | keines | Leise Benachrichtigung an dich beim Alarm |
 | Name in Nachrichten | Name der Person | Zum Beispiel dein Vorname |
 | Angehörige benachrichtigen | keine | `notify.mobile_app_*`-Aktionen |
 | Nachricht beim Alarm | aus | Informiert sie, wenn du alarmiert wirst |
@@ -74,11 +78,27 @@ Musik pausieren, das Licht auf dem Weg nach draußen einschalten, deine Familie 
 | --- | --- |
 | Alarm | An, solange ein Einsatz läuft. Attribute `probealarm`, `endet_um`, `unterwegs` |
 | Status | `ruhe`, `alarmiert`, `vor_ort` |
-| Einsatz (Ereignis) | `alarm`, `probealarm`, `einsatzstelle`, `beendet` (mit `grund`: `heimkehr`, `manuell`, `zeitablauf`) |
+| Einsatz (Ereignis) | `alarm`, `probealarm`, `einsatzstelle`, `beendet` (mit `grund`: `heimkehr`, `manuell`, `zeitablauf`, `nicht_angenommen`) |
 | Letzter Alarm, Anzahl Alarme | Ohne Probealarme |
 | Taste: Probealarm ankündigen | Der nächste Alarm innerhalb von 5 Minuten zählt als Probealarm |
 | Taste: Test auslösen | Simuliert einen Probealarm ohne die App |
 | Taste: Einsatz beenden | Beendet den Einsatz sofort |
+| Taste: Nicht angenommen | Bricht ab: kein Logbucheintrag, keine Heimkehr-Nachricht |
+
+## Buttons und Karte
+
+> [!IMPORTANT]
+> Die Buttons wirken **nur in Home Assistant**. Annehmen oder ablehnen musst du den Alarm weiterhin **in der Lebensretter-App**.
+
+Wurden Angehörige über den Alarm informiert, erfahren sie bei *Nicht angenommen* auch, dass du doch nicht im Einsatz bist.
+
+Die Karte ist nach dem Neustart verfügbar: **Dashboard bearbeiten → Karte hinzufügen → Lebensretter**. Ohne Einsatz ist sie unsichtbar.
+
+```yaml
+type: custom:lebensretter-card
+show_idle: false     # true: auch ohne Einsatz anzeigen
+show_buttons: true
+```
 
 ## Wann endet ein Einsatz?
 

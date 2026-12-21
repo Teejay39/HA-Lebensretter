@@ -17,6 +17,7 @@ from .const import (
     CONF_NOTIFY,
     CONF_NOTIFY_ALARM,
     CONF_NOTIFY_RETURN,
+    CONF_NOTIFY_SELF,
     CONF_PACKAGE,
     CONF_PERSON,
     CONF_SOURCE,
@@ -31,6 +32,9 @@ def _settings_schema(hass: HomeAssistant) -> vol.Schema:
         {
             vol.Optional(CONF_PERSON): selector.EntitySelector(selector.EntitySelectorConfig(domain="person")),
             vol.Optional(CONF_NAME): selector.TextSelector(),
+            vol.Optional(CONF_NOTIFY_SELF): selector.SelectSelector(
+                selector.SelectSelectorConfig(options=phones, custom_value=True)
+            ),
             vol.Optional(CONF_NOTIFY, default=[]): selector.SelectSelector(
                 selector.SelectSelectorConfig(options=phones, multiple=True, custom_value=True)
             ),

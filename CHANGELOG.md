@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.2.0
+
+- **Neu:** **Benachrichtigung mit Buttons** für die alarmierte Person: *Nicht angenommen*, *Einsatz beenden* und *App öffnen*. Die Buttons wirken nur in Home Assistant, nicht in der Lebensretter-App.
+- **Neu:** **Dashboard-Karte**, die rot pulsiert, solange ein Einsatz läuft.
+- **Neu:** Taste **Nicht angenommen**: kein Logbucheintrag, keine Heimkehr-Nachricht. Informierte Angehörige bekommen Entwarnung.
+
 ## 0.1.1
 
 - **Neu:** Beispielbilder in der README.

@@ -12,6 +12,7 @@
         "title": "Einstellungen",
         "description": "Alles optional und später änderbar.",
         "data": {
+          "notify_self": "Mein Handy (Benachrichtigung mit Buttons)",
           "person": "Person (für Heimkehr-Erkennung)",
           "person_name": "Name in Nachrichten",
           "notify_services": "Angehörige benachrichtigen",
@@ -22,7 +23,8 @@
           "package": "App-Paketname (optional)"
         },
         "data_description": {
-          "package": "Kann leer bleiben. Damit zählen nur Benachrichtigungen dieser einen Android-App (interne Kennung, steht beim Benachrichtigungssensor im Attribut „package“)."
+          "package": "Kann leer bleiben. Damit zählen nur Benachrichtigungen dieser einen Android-App (interne Kennung, steht beim Benachrichtigungssensor im Attribut „package“).",
+          "notify_self": "Bekommt beim Alarm eine leise Benachrichtigung mit Buttons für dein Zuhause."
         }
       }
     },
@@ -34,6 +36,7 @@
     "step": {
       "init": {
         "data": {
+          "notify_self": "Mein Handy (Benachrichtigung mit Buttons)",
           "person": "Person (für Heimkehr-Erkennung)",
           "person_name": "Name in Nachrichten",
           "notify_services": "Angehörige benachrichtigen",
@@ -44,7 +47,8 @@
           "package": "App-Paketname (optional)"
         },
         "data_description": {
-          "package": "Kann leer bleiben. Damit zählen nur Benachrichtigungen dieser einen Android-App (interne Kennung, steht beim Benachrichtigungssensor im Attribut „package“)."
+          "package": "Kann leer bleiben. Damit zählen nur Benachrichtigungen dieser einen Android-App (interne Kennung, steht beim Benachrichtigungssensor im Attribut „package“).",
+          "notify_self": "Bekommt beim Alarm eine leise Benachrichtigung mit Buttons für dein Zuhause."
         }
       }
     }
@@ -95,6 +99,9 @@
       },
       "end": {
         "name": "Einsatz beenden"
+      },
+      "dismiss": {
+        "name": "Nicht angenommen"
       }
     }
   }

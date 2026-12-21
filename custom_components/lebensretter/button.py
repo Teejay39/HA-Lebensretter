@@ -9,7 +9,7 @@ from .entity import LebensretterEntity
 async def async_setup_entry(
     hass: HomeAssistant, entry: LebensretterConfigEntry, add: AddConfigEntryEntitiesCallback
 ) -> None:
-    add([AnnounceButton(entry, "announce_probe"), TestButton(entry, "test"), EndButton(entry, "end")])
+    add([AnnounceButton(entry, "announce_probe"), TestButton(entry, "test"), EndButton(entry, "end"), DismissButton(entry, "dismiss")])
 
 
 class AnnounceButton(LebensretterEntity, ButtonEntity):
@@ -25,3 +25,8 @@ class TestButton(LebensretterEntity, ButtonEntity):
 class EndButton(LebensretterEntity, ButtonEntity):
     async def async_press(self) -> None:
         self.manager.async_end()
+
+
+class DismissButton(LebensretterEntity, ButtonEntity):
+    async def async_press(self) -> None:
+        self.manager.async_dismiss()

@@ -1,11 +1,13 @@
 from datetime import timedelta
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed, async_mock_service
 
-from custom_components.lebensretter.const import DOMAIN
+import custom_components.lebensretter as integration
+from custom_components.lebensretter.const import CARD_URL, DOMAIN
 
 SRC = "sensor.phone_last_notification"
 
@@ -175,3 +177,48 @@ async def test_timeout_logs_without_message(hass, freezer):
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
     assert messages == [] and log[0].data["description"] == "Ende: zeitablauf"
+
+
+async def test_own_notification_and_dismiss(hass):
+    own = async_mock_service(hass, "notify", "mobile_app_me")
+    family = async_mock_service(hass, "notify", "mobile_app_family")
+    log = async_mock_service(hass, "calendar", "create_event")
+    entry = await setup(hass, {"notify_self": "mobile_app_me", "notify_services": ["mobile_app_family"],
+                               "notify_on_alarm": True, "calendar": "calendar.log"})
+    post = int(dt_util.utcnow().timestamp() * 1000)
+    hass.states.async_set(SRC, "x", {"android.title": ALARM[0], "android.text": ALARM[1], "post_time": post,
+                                     "package": "app.test"})
+    await hass.async_block_till_done()
+    actions = own[-1].data["data"]["actions"]
+    assert [a["title"] for a in actions] == ["App öffnen", "Nicht angenommen", "Einsatz beenden"]
+    assert actions[0]["uri"] == "app://app.test"
+    hass.bus.async_fire("mobile_app_notification_action", {"action": "LEBENSRETTER_ABLEHNEN_fremd"})
+    await hass.async_block_till_done()
+    assert get(hass, "binary_sensor.lebensretter_alarm") == "on"
+    hass.bus.async_fire("mobile_app_notification_action", {"action": actions[1]["action"]})
+    await hass.async_block_till_done()
+    assert get(hass, "binary_sensor.lebensretter_alarm") == "off"
+    assert own[-1].data["message"] == "clear_notification"
+    assert family[-1].data["message"].endswith("ist doch nicht im Einsatz.")
+    assert not log
+
+
+async def test_probe_notification_and_dismiss_button(hass):
+    own = async_mock_service(hass, "notify", "mobile_app_me")
+    await setup(hass, {"notify_self": "mobile_app_me"})
+    await press(hass, "button.lebensretter_trigger_test")
+    assert own[-1].data["title"] == "Lebensretter Probealarm"
+    assert len(own[-1].data["data"]["actions"]) == 2
+    await press(hass, "button.lebensretter_not_accepted")
+    assert get(hass, "binary_sensor.lebensretter_alarm") == "off"
+
+
+async def test_card_is_registered(hass, monkeypatch):
+    add = MagicMock()
+    monkeypatch.setattr(integration, "add_extra_js_url", add)
+    hass.http = MagicMock(async_register_static_paths=AsyncMock())
+    hass.config.components.add("frontend")
+    assert await integration.async_setup(hass, {})
+    path = hass.http.async_register_static_paths.call_args[0][0][0]
+    assert path.url_path == CARD_URL and path.path.endswith("lebensretter-card.js")
+    assert add.call_args[0][1].startswith(f"{CARD_URL}?v=")
