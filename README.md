@@ -9,7 +9,7 @@ Musik pausieren, das Licht auf dem Weg nach draußen einschalten, deine Familie 
 <p align="center">
   <img src="docs/images/benachrichtigungen.png" alt="Benachrichtigungen an Angehörige: alarmiert, wieder zu Hause, Probealarm" width="360">
   <img src="docs/images/geraet.png" alt="Die Entitäten der Integration während eines Einsatzes" width="360">
-  <img src="docs/images/karte.png" alt="Die Lebensretter-Karte während eines Einsatzes" width="360">
+  <img src="docs/images/karte.gif" alt="Die rot pulsierende Lebensretter-Karte während eines Einsatzes" width="360">
 </p>
 
 <sub>Die Bilder sind Beispieldarstellungen mit Beispieldaten.</sub>
