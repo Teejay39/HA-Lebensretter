@@ -1,15 +1,15 @@
-name: Idea or feature request
-description: Suggest an improvement
+name: Idee oder Wunsch
+description: Schlage eine Verbesserung vor
 labels: [enhancement]
 body:
   - type: textarea
     id: idea
     attributes:
-      label: What would you like to do?
-      description: Describe the problem first, the solution second.
+      label: Was möchtest du tun?
+      description: Beschreibe zuerst das Problem, dann deine Lösung.
     validations:
       required: true
   - type: textarea
     id: alternatives
     attributes:
-      label: What do you do today instead?
+      label: Wie machst du es heute?

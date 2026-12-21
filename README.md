@@ -2,89 +2,86 @@
 
 ![Lebensretter](custom_components/lebensretter/brand/logo.png)
 
-An integration for Home Assistant that turns the notifications of the German first responder app
-**Region der Lebensretter** into entities and events. When you are alerted to a resuscitation, your home can react:
-pause the music, switch on the lights on your way out, tell your family, and keep a log.
+Eine Integration für Home Assistant, die aus den Benachrichtigungen der Ersthelfer-App **Region der Lebensretter**
+Entitäten und Ereignisse macht. Wirst du zu einer Reanimation alarmiert, kann dein Zuhause reagieren:
+Musik pausieren, das Licht auf dem Weg nach draußen einschalten, deine Familie informieren und ein Logbuch führen.
 
 > [!IMPORTANT]
-> This is an **unofficial** project. It is not made or endorsed by Region der Lebensretter e.V. and does not talk to their servers.
-> It **never replaces the alert of the app**. It only controls your home. Keep the app set up as the association describes.
+> Dies ist ein **inoffizielles** Projekt. Es stammt nicht vom Region der Lebensretter e.V., wird von ihm nicht unterstützt und spricht nicht mit dessen Servern.
+> Es **ersetzt niemals den Alarm der App**, sondern steuert nur dein Zuhause. Lass die App so eingerichtet, wie der Verein es beschreibt.
 
-## Features
+## Funktionen
 
-- **Alarm** binary sensor and **status** (idle, alerted, on scene)
-- **Incident event** to trigger automations: alarm, test alarm, on scene, ended
-- Only the real alert counts: news and other messages of the app are ignored
-- **Knows when you are back:** pick your `person` and the incident ends when you return home
-- **Messages for your family:** "back home" (on by default) and, if you like, "was alerted"
-- **Incident log** in any Home Assistant calendar: times only, no location, no patient data
-- **Test alarms** are marked as such and are neither counted nor logged
-- **Count** and **time of the last alarm**
-- Set up completely in the user interface, everything is optional
-- Settings in **English and German** (the messages sent to phones are German)
+- Binärsensor **Alarm** und Sensor **Status** (Ruhe, alarmiert, vor Ort)
+- **Einsatz-Ereignis** als Auslöser für Automationen: Alarm, Probealarm, Einsatzstelle erreicht, beendet
+- Nur der echte Alarm zählt: News und andere Meldungen der App werden ignoriert
+- **Erkennt deine Heimkehr:** Wähle deine `person`, und der Einsatz endet, wenn du zurück bist
+- **Nachrichten an Angehörige:** „wieder zu Hause“ (standardmäßig an) und auf Wunsch „wurde alarmiert“
+- **Einsatzlogbuch** in einem beliebigen Home-Assistant-Kalender: nur Zeiten, kein Ort, keine Patientendaten
+- **Probealarme** werden als solche gekennzeichnet und weder gezählt noch protokolliert
+- **Anzahl** und **Zeitpunkt des letzten Alarms**
+- Komplett über die Oberfläche einzurichten, alles ist optional
 
-## Requirements
+## Voraussetzungen
 
-- An **Android** phone with the Home Assistant Companion app (iOS does not offer notification sensors)
-- The sensor **Last notification** enabled in the Companion app, with its allow list limited to the Lebensretter app
+- Ein **Android**-Handy mit der Home Assistant Companion App (iOS bietet keine Benachrichtigungssensoren)
+- In der Companion App ist der Sensor **Letzte Benachrichtigung** aktiv und seine Zulassungsliste auf die Lebensretter-App beschränkt
 
 ## Installation
 
-### HACS (custom repository)
+### HACS (benutzerdefiniertes Repository)
 
-1. HACS → three dots (top right) → **Custom repositories**
-2. Add `https://github.com/Teejay39/HA-Lebensretter` with category **Integration**
-3. Install **Lebensretter** and restart Home Assistant
+1. HACS → drei Punkte (oben rechts) → **Benutzerdefinierte Repositories**
+2. `https://github.com/Teejay39/HA-Lebensretter` mit der Kategorie **Integration** hinzufügen
+3. **Lebensretter** installieren und Home Assistant neu starten
 
-### Manual
+### Manuell
 
-1. Copy `custom_components/lebensretter` to `/config/custom_components/lebensretter`
-2. Restart Home Assistant
+1. `custom_components/lebensretter` nach `/config/custom_components/lebensretter` kopieren
+2. Home Assistant neu starten
 
-## Setup
+## Einrichtung
 
-1. In the Companion app: **Settings → Companion app → Manage sensors → Last notification**. Enable it and set the allow list to the Lebensretter app.
-2. **Settings → Devices & services → Add integration → Lebensretter**
-3. Pick the notification sensor, then the optional settings.
+1. In der Companion App: **Einstellungen → Companion App → Sensoren verwalten → Letzte Benachrichtigung**. Aktivieren und die Zulassungsliste auf die Lebensretter-App setzen.
+2. **Einstellungen → Geräte & Dienste → Integration hinzufügen → Lebensretter**
+3. Den Benachrichtigungssensor wählen, danach die optionalen Einstellungen.
 
-## Settings
+## Einstellungen
 
-**Settings → Devices & services → Lebensretter → Configure**
+**Einstellungen → Geräte & Dienste → Lebensretter → Konfigurieren**
 
-| Setting | Default | Meaning |
+| Einstellung | Standard | Bedeutung |
 | --- | --- | --- |
-| Person | none | Detects your return home |
-| Name used in messages | name of the person | For example your first name |
-| Phones of relatives to notify | none | `notify.mobile_app_*` services |
-| Message on alarm | off | Tell them when you are alerted |
-| Message on return home | on | Tell them when you are back |
-| Calendar for the incident log | none | One entry per real alarm |
-| End incident automatically after | 60 min | |
-| App package name | empty | Only accept notifications of this app |
+| Person (für Heimkehr-Erkennung) | keine | Erkennt, wann du wieder zu Hause bist |
+| Name in Nachrichten | Name der Person | Zum Beispiel dein Vorname |
+| Angehörige benachrichtigen | keine | `notify.mobile_app_*`-Aktionen |
+| Nachricht beim Alarm | aus | Informiert sie, wenn du alarmiert wirst |
+| Nachricht bei Heimkehr | an | Informiert sie, wenn du zurück bist |
+| Kalender für das Einsatzlogbuch | keiner | Ein Eintrag pro echtem Alarm |
+| Einsatz endet automatisch nach | 60 min | |
+| App-Paketname (optional) | leer | Nur Benachrichtigungen dieser App annehmen |
 
-## Entities
+## Entitäten
 
-| Entity | Meaning |
+| Entität | Bedeutung |
 | --- | --- |
-| Alarm | On while an incident is running. Attributes `probealarm`, `endet_um`, `unterwegs` |
+| Alarm | An, solange ein Einsatz läuft. Attribute `probealarm`, `endet_um`, `unterwegs` |
 | Status | `ruhe`, `alarmiert`, `vor_ort` |
-| Incident (event) | `alarm`, `probealarm`, `einsatzstelle`, `beendet` (with `grund`: `heimkehr`, `manuell`, `zeitablauf`) |
-| Last alarm, Alarm count | Without test alarms |
-| Button: Announce test alarm | The next alarm within 5 minutes counts as a test |
-| Button: Trigger test | Simulates a test alarm without the app |
-| Button: End incident | Ends the incident now |
+| Einsatz (Ereignis) | `alarm`, `probealarm`, `einsatzstelle`, `beendet` (mit `grund`: `heimkehr`, `manuell`, `zeitablauf`) |
+| Letzter Alarm, Anzahl Alarme | Ohne Probealarme |
+| Taste: Probealarm ankündigen | Der nächste Alarm innerhalb von 5 Minuten zählt als Probealarm |
+| Taste: Test auslösen | Simuliert einen Probealarm ohne die App |
+| Taste: Einsatz beenden | Beendet den Einsatz sofort |
 
-The entity IDs depend on your language; check **Settings → Devices & services → Lebensretter**.
+## Wann endet ein Einsatz?
 
-## When does an incident end?
+- Du kommst nach Hause, nachdem du mindestens 5 Minuten weg warst, oder
+- nach der eingestellten Zeit. Bist du dann noch unterwegs, spätestens nach 4 Stunden, oder
+- per Taste.
 
-- You come back home after being away for at least 5 minutes, or
-- after the configured time. If you are still away then, after 4 hours at the latest, or
-- with the button.
+Die Meldung „Einsatz abgeschlossen“ der App wird absichtlich ignoriert: Sie kommt automatisch, auch wenn die Reanimation noch läuft.
 
-The app's "incident completed" message is ignored on purpose: it is sent automatically, even while a resuscitation is still going on.
-
-## Automations
+## Automationen
 
 ```yaml
 triggers:
@@ -96,24 +93,26 @@ conditions:
 actions:
   - action: light.turn_on
     target:
-      entity_id: light.hallway
+      entity_id: light.flur
 ```
 
-## Troubleshooting
+Die Entitäts-IDs hängen von der Sprache deines Home Assistant ab. Du findest sie unter **Einstellungen → Geräte & Dienste → Lebensretter**.
 
-**Nothing happens on an alarm.** Look at the state of your *Last notification* sensor after an alarm. If it stays `unknown`,
-check the notification access and the allow list in the Companion app.
+## Fehlersuche
 
-**The app changed its texts.** The expected texts are in [`const.py`](custom_components/lebensretter/const.py). Please open an issue.
+**Beim Alarm passiert nichts.** Sieh dir nach einem Alarm den Zustand deines Sensors *Letzte Benachrichtigung* an. Bleibt er auf `unknown`,
+prüfe in der Companion App den Benachrichtigungszugriff und die Zulassungsliste.
 
-## Contributing
+**Die App hat ihre Texte geändert.** Die erwarteten Texte stehen in [`const.py`](custom_components/lebensretter/const.py). Bitte eröffne ein Issue.
 
-See [CONTRIBUTING](CONTRIBUTING.md). Translations, ideas and bug reports are welcome.
+## Mitmachen
 
-## License
+Siehe [CONTRIBUTING](CONTRIBUTING.md). Ideen und Fehlermeldungen sind willkommen.
+
+## Lizenz
 
 [MIT](LICENSE)
 
 ---
 
-*This integration was built with the help of [Claude](https://claude.ai) by Anthropic.*
+*Diese Integration wurde mit Hilfe von [Claude](https://claude.ai) von Anthropic gebaut.*

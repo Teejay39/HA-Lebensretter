@@ -1,17 +1,12 @@
-# Contributing
+# Mitmachen
 
-Thanks for helping with Lebensretter! Bug reports, ideas, translations and code are all welcome.
+Danke, dass du bei Lebensretter helfen willst! Fehlermeldungen, Ideen und Code sind willkommen.
 
-**Never post real incident data** (places, times, patients) in issues or screenshots.
+**Poste niemals echte Einsatzdaten** (Orte, Zeiten, Patienten) in Issues oder Screenshots.
 
-## Add a language
+## Geänderte App-Texte
 
-The settings dialogs and entity names are in `custom_components/lebensretter/translations/<language>.json`.
-Copy `en.json`, translate the values and keep the keys.
-
-## Changed app texts
-
-The texts the integration looks for are in `custom_components/lebensretter/const.py`.
+Die Texte, nach denen die Integration sucht, stehen in `custom_components/lebensretter/const.py`.
 
 ## Tests
 
