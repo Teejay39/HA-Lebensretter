@@ -1,6 +1,6 @@
 {
   "domain": "lebensretter",
-  "name": "Lebensretter (inoffiziell)",
+  "name": "Lebensretter",
   "after_dependencies": ["mobile_app", "calendar", "person"],
   "codeowners": ["@Teejay39"],
   "config_flow": true,

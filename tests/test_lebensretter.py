@@ -5,6 +5,8 @@ from homeassistant.config_entries import SOURCE_USER
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed, async_mock_service
 
+from custom_components.lebensretter.const import DOMAIN
+
 SRC = "sensor.phone_last_notification"
 
 
@@ -15,7 +17,7 @@ def auto(enable_custom_integrations):
 
 async def setup(hass, options=None):
     hass.states.async_set(SRC, "unknown")
-    entry = MockConfigEntry(domain="lebensretter", title="Lebensretter", data={"source_entity": SRC}, options=options or {})
+    entry = MockConfigEntry(domain=DOMAIN, title="Lebensretter", data={"source_entity": SRC}, options=options or {})
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()

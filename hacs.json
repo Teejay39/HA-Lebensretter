@@ -1,1 +1,5 @@
-{ "name": "Lebensretter (inoffiziell)", "homeassistant": "2026.1.0" }
+{
+  "name": "Lebensretter",
+  "homeassistant": "2026.3.0",
+  "render_readme": true
+}
