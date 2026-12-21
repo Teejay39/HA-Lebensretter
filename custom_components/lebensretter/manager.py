@@ -173,6 +173,13 @@ class LebensretterManager:
         return state is not None and state.state not in ("home", "unknown", "unavailable")
 
     @property
+    def user_id(self) -> str | None:
+        """Home-Assistant-Benutzer der alarmierten Person, nur er sieht die Buttons der Karte."""
+        person = self.entry.options.get(CONF_PERSON)
+        state = self.hass.states.get(person) if person else None
+        return state.attributes.get("user_id") if state else None
+
+    @property
     def name(self) -> str:
         if name := self.entry.options.get(CONF_NAME, "").strip():
             return name

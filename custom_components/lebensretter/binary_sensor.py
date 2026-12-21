@@ -27,4 +27,5 @@ class AlarmSensor(LebensretterEntity, BinarySensorEntity):
             "unterwegs": self.manager.left_at is not None,
             "vor_ort": self.manager.status == STATUS_ON_SCENE,
             "name": self.manager.name,
+            "user_id": self.manager.user_id,
         }

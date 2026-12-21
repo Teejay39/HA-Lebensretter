@@ -92,12 +92,14 @@ Musik pausieren, das Licht auf dem Weg nach draußen einschalten, deine Familie 
 
 Wurden Angehörige über den Alarm informiert, erfahren sie bei *Nicht angenommen* auch, dass du doch nicht im Einsatz bist.
 
-Die Karte ist nach dem Neustart verfügbar: **Dashboard bearbeiten → Karte hinzufügen → Lebensretter**. Ohne Einsatz ist sie unsichtbar.
+Die Karte ist nach dem Neustart verfügbar: **Dashboard bearbeiten → Karte hinzufügen → Lebensretter**. Ohne Einsatz ist sie für alle unsichtbar.
+
+Eine Karte reicht für alle: Die Buttons sieht nur die alarmierte Person (der Benutzer, der mit der eingestellten `person` verknüpft ist). Alle anderen lesen nur mit.
 
 ```yaml
 type: custom:lebensretter-card
 show_idle: false     # true: auch ohne Einsatz anzeigen
-show_buttons: true
+show_buttons: true   # false: auch für dich ohne Buttons
 ```
 
 ## Wann endet ein Einsatz?

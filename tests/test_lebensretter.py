@@ -213,6 +213,13 @@ async def test_probe_notification_and_dismiss_button(hass):
     assert get(hass, "binary_sensor.lebensretter_alarm") == "off"
 
 
+async def test_alarm_exposes_user_of_person(hass):
+    hass.states.async_set("person.alex", "home", {"user_id": "abc", "friendly_name": "Alex"})
+    await setup(hass, {"person": "person.alex"})
+    await press(hass, "button.lebensretter_trigger_test")
+    assert hass.states.get("binary_sensor.lebensretter_alarm").attributes["user_id"] == "abc"
+
+
 async def test_card_is_registered(hass, monkeypatch):
     add = MagicMock()
     monkeypatch.setattr(integration, "add_extra_js_url", add)

@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.2.1
+
+- **Geändert:** Die Buttons der Karte sieht nur noch die alarmierte Person. Alle anderen lesen nur mit.
+
 ## 0.2.0
 
 - **Neu:** **Benachrichtigung mit Buttons** für die alarmierte Person: *Nicht angenommen*, *Einsatz beenden* und *App öffnen*. Die Buttons wirken nur in Home Assistant, nicht in der Lebensretter-App.

@@ -18,10 +18,10 @@ const STYLE = `
 `;
 
 class LebensretterCard extends HTMLElement {
-  static getStubConfig() { return {}; }
+  static getStubConfig() { return { show_buttons: true }; }
 
   static getConfigForm() {
-    const labels = { entity: "Alarm-Sensor (leer = automatisch)", show_idle: "Auch ohne Einsatz anzeigen", show_buttons: "Buttons anzeigen" };
+    const labels = { entity: "Alarm-Sensor (leer = automatisch)", show_idle: "Auch ohne Einsatz anzeigen", show_buttons: "Buttons anzeigen (nur für die alarmierte Person)" };
     return {
       schema: [
         { name: "entity", selector: { entity: { domain: "binary_sensor", integration: "lebensretter" } } },
@@ -71,8 +71,10 @@ class LebensretterCard extends HTMLElement {
       this.dispatchEvent(new CustomEvent("card-visibility-changed", { bubbles: true, composed: true }));
     }
     const a = (state && state.attributes) || {};
-    const key = JSON.stringify([on, a.probealarm, a.vor_ort, a.unterwegs, a.name, a.seit, !!state]);
+    const key = JSON.stringify([on, a.probealarm, a.vor_ort, a.unterwegs, a.name, a.seit, a.user_id, !!state]);
     if (key === this._key) return;
+    // Buttons nur für die alarmierte Person, alle anderen lesen nur mit.
+    const buttons = on && this._config.show_buttons && (!a.user_id || (this._hass.user || {}).id === a.user_id);
     this._key = key;
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     let title = "Kein Einsatz", info = "Alles ruhig", css = "", icon = "mdi:heart-outline";
@@ -87,7 +89,7 @@ class LebensretterCard extends HTMLElement {
       <ha-card class="${css}">
         <div class="kopf"><ha-icon icon="${icon}"></ha-icon>
           <div><div class="titel">${title}</div><div class="info"></div></div></div>
-        ${on && this._config.show_buttons ? `<div class="knoepfe">
+        ${buttons ? `<div class="knoepfe">
           <button data-key="dismiss">Nicht angenommen</button><button data-key="end">Einsatz beenden</button></div>` : ""}
       </ha-card>`;
     this._info = on ? `${a.name ? a.name + " · " : ""}${info}` : info;
