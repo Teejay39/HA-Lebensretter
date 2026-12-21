@@ -2,7 +2,11 @@
 
 ## 0.1.0
 
-- **Neu:** Erste Version. Alarm, Status, Einsatz-Ereignis, letzter Alarm und Anzahl aus den Benachrichtigungen der App Region der Lebensretter.
-- **Neu:** Die **Heimkehr** beendet den Einsatz, auf Wunsch mit Nachricht an die Familie.
-- **Neu:** **Einsatzlogbuch** in einem Kalender.
-- **Neu:** **Probealarme** per Taste.
+- **Neu:** Erste Version von Lebensretter (inoffiziell). Die Integration liest die Benachrichtigungen der App Region der Lebensretter über die Home Assistant Companion App (Android).
+- **Neu:** Binärsensor **Alarm**, Sensor **Status** (Ruhe, alarmiert, vor Ort) und das Ereignis **Einsatz** für Automationen. News und andere Meldungen der App lösen nichts aus.
+- **Neu:** Der Einsatz endet, wenn du nach Hause kommst, nach einer einstellbaren Zeit oder per Taste.
+- **Neu:** Nachrichten an Angehörige bei Heimkehr und auf Wunsch beim Alarm.
+- **Neu:** **Einsatzlogbuch** in einem Kalender, nur mit Zeiten. Dazu die Sensoren **Letzter Alarm** und **Anzahl Alarme**.
+- **Neu:** **Probealarme** ankündigen oder ohne die App auslösen. Sie werden nicht gezählt und nicht protokolliert.
+- **Neu:** Einrichtung komplett über die Oberfläche, deutsch und englisch.
+- **Neu:** Icon und Logos.
