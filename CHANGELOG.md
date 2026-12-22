@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.2.2
+
+- **Behoben:** Nach einem Update musst du die Karte nicht mehr von Hand neu laden. Home Assistant merkt sich im Browser seine Startseite, und die zeigte noch auf die alte Kartendatei. Jetzt zeigt sie auf einen kleinen Lader, der nie zwischengespeichert wird und immer die aktuelle Karte holt. Offene Dashboards, etwa auf einem Wandtablet, laden sich selbst neu, sobald Home Assistant wieder da ist, aber nicht mitten in einer Eingabe, bei offenem Dialog oder beim Bearbeiten. (Beim Update auf diese Version kann noch ein letztes Neuladen nötig sein.)
+
 ## 0.2.1
 
 - **Geändert:** Die Buttons der Karte sieht nur noch die alarmierte Person. Alle anderen lesen nur mit.

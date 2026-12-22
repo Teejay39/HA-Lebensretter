@@ -96,6 +96,8 @@ Die Karte ist nach dem Neustart verfügbar: **Dashboard bearbeiten → Karte hin
 
 Eine Karte reicht für alle: Die Buttons sieht nur die alarmierte Person (der Benutzer, der mit der eingestellten `person` verknüpft ist). Alle anderen lesen nur mit.
 
+Nach einem Update lädt sich ein offenes Dashboard mit der Karte selbst neu.
+
 ```yaml
 type: custom:lebensretter-card
 show_idle: false     # true: auch ohne Einsatz anzeigen

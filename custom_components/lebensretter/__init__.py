@@ -5,15 +5,19 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
+from aiohttp import web
+import voluptuous as vol
+
+from homeassistant.components import websocket_api
 from homeassistant.components.frontend import add_extra_js_url
-from homeassistant.components.http import StaticPathConfig
+from homeassistant.components.http import HomeAssistantView, StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
-from .const import CARD_URL, DOMAIN
+from .const import CARD_URL, DOMAIN, FRONTEND_VERSION, LOADER_URL
 from .manager import LebensretterManager
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.EVENT, Platform.SENSOR]
@@ -24,6 +28,31 @@ type LebensretterConfigEntry = ConfigEntry[LebensretterManager]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
+class CardLoaderView(HomeAssistantView):
+    """Winziges Skript mit fester Adresse, das immer die aktuelle Karte lädt.
+
+    Home Assistant merkt sich im Browser die Startseite samt der eingetragenen Skript-Adressen.
+    Stünde dort die Karte mit Versionsstempel, käme nach einem Update erst einmal wieder die alte.
+    """
+
+    url = LOADER_URL
+    name = "api:lebensretter:card"
+    requires_auth = False  # Skripte lädt der Browser ohne Anmeldung (wie die Karte selbst)
+
+    def __init__(self, card_url: str) -> None:
+        self._body = f'import "{card_url}";\n'
+
+    async def get(self, request: web.Request) -> web.Response:
+        return web.Response(text=self._body, content_type="text/javascript", headers={"Cache-Control": "no-store"})
+
+
+@websocket_api.websocket_command({vol.Required("type"): "lebensretter/version"})
+@callback
+def ws_version(hass: HomeAssistant, connection, msg) -> None:
+    """Damit erkennt eine offene Seite nach einem Neustart, dass es eine neue Karte gibt."""
+    connection.send_result(msg["id"], {"version": FRONTEND_VERSION})
+
+
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Die Karte ausliefern und in jedes Dashboard laden."""
     # Ohne Oberfläche (etwa in Tests) gibt es nichts auszuliefern.
@@ -31,9 +60,11 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         return True
     card = Path(__file__).parent / "frontend" / "lebensretter-card.js"
     await hass.http.async_register_static_paths([StaticPathConfig(CARD_URL, str(card), False)])
-    # Der Datei-Hash sorgt dafür, dass Updates ankommen.
+    # Eingetragen wird nur der Lader. Er verweist auf die Karte mit Datei-Hash, also immer auf die neue Datei.
     digest = await hass.async_add_executor_job(lambda: hashlib.md5(card.read_bytes()).hexdigest()[:8])
-    add_extra_js_url(hass, f"{CARD_URL}?v={digest}")
+    hass.http.register_view(CardLoaderView(f"{CARD_URL}?v={FRONTEND_VERSION}-{digest}"))
+    add_extra_js_url(hass, LOADER_URL)
+    websocket_api.async_register_command(hass, ws_version)
     return True
 
 

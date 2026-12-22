@@ -1,4 +1,60 @@
 // Lebensretter-Karte: zeigt rot pulsierend, dass ein Einsatz läuft.
+// Muss zu FRONTEND_VERSION in const.py passen.
+const CARD_VERSION = "0.2.2";
+
+// Nach einem Update behält eine offene Seite (etwa ein Wandtablet) die alte Karte. Nach jeder (Wieder-)Verbindung
+// wird die Version der Integration abgefragt. Ist sie neuer, lädt die Seite einmal neu, sobald es niemanden stört.
+const RELOAD_KEY = "lebensretter-reloaded-for";
+const dashboards = new Set(); // Dashboards, auf denen die Karte vorkommt (auch unsichtbar)
+let watched = null;
+let versionTimer = null;
+let reloadTimer = null;
+let lastInput = 0;
+for (const ev of ["pointerdown", "keydown"]) window.addEventListener(ev, () => { lastInput = Date.now(); }, { capture: true, passive: true });
+
+const panel = () => location.pathname.split("/")[1];
+const isNewer = (a, b) => {
+  const [x, y] = [a, b].map((v) => String(v || "").split(".").map((n) => parseInt(n, 10) || 0));
+  for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+  return false;
+};
+// Schon einmal für diese Version neu geladen? Ohne Speicher lieber nie, sonst droht eine Endlosschleife.
+const reloadTried = (version) => {
+  try { return sessionStorage.getItem(RELOAD_KEY) === version; } catch (e) { return true; }
+};
+// Nicht in den Einstellungen, mitten in einer Eingabe, bei offenem Dialog oder beim Bearbeiten des Dashboards.
+const reloadDisturbs = () => {
+  if (!dashboards.has(panel()) || ["config", "developer-tools", "profile"].includes(panel())) return true;
+  if (Date.now() - lastInput < 10000) return true;
+  if (new URLSearchParams(location.search).has("edit") || (history.state && history.state.dialog)) return true;
+  let el = document.activeElement;
+  while (el && el.shadowRoot && el.shadowRoot.activeElement) el = el.shadowRoot.activeElement;
+  return !!(el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)) && el.type !== "checkbox");
+};
+const reloadWhenIdle = (version) => {
+  clearTimeout(reloadTimer);
+  if (reloadTried(version)) return;
+  if (reloadDisturbs()) { reloadTimer = setTimeout(() => reloadWhenIdle(version), 3000); return; }
+  try { sessionStorage.setItem(RELOAD_KEY, version); } catch (e) { return; }
+  location.reload();
+};
+// Startet Home Assistant noch, kennt es den Befehl noch nicht: dann etwas später noch einmal fragen.
+const checkVersion = async (connection, tries = 60) => {
+  clearTimeout(versionTimer);
+  try {
+    const { version } = await connection.sendMessagePromise({ type: "lebensretter/version" });
+    if (isNewer(version, CARD_VERSION)) reloadWhenIdle(version);
+  } catch (e) {
+    if (tries > 0) versionTimer = setTimeout(() => checkVersion(connection, tries - 1), 5000);
+  }
+};
+const watchVersion = (connection) => {
+  if (!connection || watched === connection) return;
+  watched = connection;
+  connection.addEventListener("ready", () => checkVersion(connection));
+  checkVersion(connection);
+};
+
 const STYLE = `
   :host { display: block; }
   :host([hidden]) { display: none; }
@@ -38,7 +94,12 @@ class LebensretterCard extends HTMLElement {
     this._render();
   }
 
-  set hass(hass) { this._hass = hass; this._render(); }
+  set hass(hass) {
+    this._hass = hass;
+    dashboards.add(panel());
+    watchVersion(hass.connection);
+    this._render();
+  }
   set preview(value) { this._preview = value; this._key = null; this._render(); }
 
   connectedCallback() { this._timer = setInterval(() => this._time(), 1000); }

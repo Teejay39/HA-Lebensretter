@@ -1,4 +1,6 @@
+import json
 from datetime import timedelta
+from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -7,7 +9,7 @@ from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed, async_mock_service
 
 import custom_components.lebensretter as integration
-from custom_components.lebensretter.const import CARD_URL, DOMAIN
+from custom_components.lebensretter.const import CARD_URL, DOMAIN, FRONTEND_VERSION, LOADER_URL
 
 SRC = "sensor.phone_last_notification"
 
@@ -222,10 +224,29 @@ async def test_alarm_exposes_user_of_person(hass):
 
 async def test_card_is_registered(hass, monkeypatch):
     add = MagicMock()
+    command = MagicMock()
     monkeypatch.setattr(integration, "add_extra_js_url", add)
+    monkeypatch.setattr(integration.websocket_api, "async_register_command", command)
     hass.http = MagicMock(async_register_static_paths=AsyncMock())
     hass.config.components.add("frontend")
     assert await integration.async_setup(hass, {})
     path = hass.http.async_register_static_paths.call_args[0][0][0]
     assert path.url_path == CARD_URL and path.path.endswith("lebensretter-card.js")
-    assert add.call_args[0][1].startswith(f"{CARD_URL}?v=")
+    # In der (zwischengespeicherten) Startseite steht nur die feste Adresse, nie eine Version
+    assert add.call_args[0][1] == LOADER_URL
+    command.assert_called_once_with(hass, integration.ws_version)
+    view = hass.http.register_view.call_args[0][0]
+    response = await view.get(None)
+    assert response.headers["Cache-Control"] == "no-store"
+    assert response.content_type == "text/javascript"
+    assert response.text.startswith(f'import "{CARD_URL}?v={FRONTEND_VERSION}-')
+
+
+def test_version_command_and_versions_match(hass):
+    connection = MagicMock()
+    integration.ws_version(hass, connection, {"id": 1})
+    connection.send_result.assert_called_once_with(1, {"version": FRONTEND_VERSION})
+    component = Path(integration.__file__).parent
+    card = (component / "frontend" / "lebensretter-card.js").read_text(encoding="utf-8")
+    assert f'const CARD_VERSION = "{FRONTEND_VERSION}";' in card
+    assert json.loads((component / "manifest.json").read_text(encoding="utf-8"))["version"] == FRONTEND_VERSION

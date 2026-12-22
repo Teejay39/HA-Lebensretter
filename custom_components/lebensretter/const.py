@@ -17,7 +17,11 @@ CONF_NOTIFY_SELF = "notify_self"
 ACTION_DISMISS = "LEBENSRETTER_ABLEHNEN"
 ACTION_END = "LEBENSRETTER_ENDE"
 
+# Muss zu manifest.json und CARD_VERSION in der Karte passen (ein Test prüft das).
+FRONTEND_VERSION = "0.2.2"
 CARD_URL = "/lebensretter_static/lebensretter-card.js"
+# Unter /api/, weil der Service Worker von Home Assistant dort nie etwas zwischenspeichert
+LOADER_URL = "/api/lebensretter/card.js"
 
 DEFAULT_DURATION = 60
 PROBE_WINDOW_SECONDS = 300
