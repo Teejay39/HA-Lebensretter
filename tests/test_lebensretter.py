@@ -1,4 +1,5 @@
 import json
+import re
 from datetime import timedelta
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
@@ -243,10 +244,12 @@ async def test_card_is_registered(hass, monkeypatch):
 
 
 def test_version_command_and_versions_match(hass):
+    """manifest.json, Python-Konstante und Notfallwert der Karte müssen dieselbe Version nennen."""
     connection = MagicMock()
     integration.ws_version(hass, connection, {"id": 1})
     connection.send_result.assert_called_once_with(1, {"version": FRONTEND_VERSION})
     component = Path(integration.__file__).parent
     card = (component / "frontend" / "lebensretter-card.js").read_text(encoding="utf-8")
-    assert f'const CARD_VERSION = "{FRONTEND_VERSION}";' in card
+    assert "new URL(import.meta.url)" in card
+    assert re.search(r'catch \(e\) \{ return "([\d.]+)"; \}', card).group(1) == FRONTEND_VERSION
     assert json.loads((component / "manifest.json").read_text(encoding="utf-8"))["version"] == FRONTEND_VERSION

@@ -61,7 +61,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     card = Path(__file__).parent / "frontend" / "lebensretter-card.js"
     await hass.http.async_register_static_paths([StaticPathConfig(CARD_URL, str(card), False)])
     # Eingetragen wird nur der Lader. Er verweist auf die Karte mit Datei-Hash, also immer auf die neue Datei.
-    digest = await hass.async_add_executor_job(lambda: hashlib.md5(card.read_bytes()).hexdigest()[:8])
+    digest = await hass.async_add_executor_job(lambda: hashlib.md5(card.read_bytes(), usedforsecurity=False).hexdigest()[:8])
     hass.http.register_view(CardLoaderView(f"{CARD_URL}?v={FRONTEND_VERSION}-{digest}"))
     add_extra_js_url(hass, LOADER_URL)
     websocket_api.async_register_command(hass, ws_version)

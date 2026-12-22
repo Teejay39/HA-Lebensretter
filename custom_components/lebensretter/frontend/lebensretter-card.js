@@ -1,6 +1,9 @@
 // Lebensretter-Karte: zeigt rot pulsierend, dass ein Einsatz läuft.
-// Muss zu FRONTEND_VERSION in const.py passen.
-const CARD_VERSION = "0.2.2";
+// Kommt aus der Adresse, unter der die Karte geladen wurde (?v=<Version>-<Hash>), damit erkennt die Karte, dass der
+// Browser eine alte Version geladen hat. Der Notfallwert muss zu FRONTEND_VERSION in const.py passen (ein Test prüft das).
+const CARD_VERSION = (() => {
+  try { return new URL(import.meta.url).searchParams.get("v").split("-")[0]; } catch (e) { return "0.2.3"; }
+})();
 
 // Nach einem Update behält eine offene Seite (etwa ein Wandtablet) die alte Karte. Nach jeder (Wieder-)Verbindung
 // wird die Version der Integration abgefragt. Ist sie neuer, lädt die Seite einmal neu, sobald es niemanden stört.
@@ -22,6 +25,11 @@ const isNewer = (a, b) => {
 const reloadTried = (version) => {
   try { return sessionStorage.getItem(RELOAD_KEY) === version; } catch (e) { return true; }
 };
+// Offene Formulare anderer Karten (etwa Garage oder Task Board melden sie selbst) und offene Dialoge.
+const hasOpenForm = (root) => [...root.querySelectorAll("*")].some((el) =>
+  (typeof el.hasUnsavedInput === "function" && el.hasUnsavedInput()) ||
+  (el.localName === "dialog" && el.open) ||
+  (!!el.shadowRoot && hasOpenForm(el.shadowRoot)));
 // Nicht in den Einstellungen, mitten in einer Eingabe, bei offenem Dialog oder beim Bearbeiten des Dashboards.
 const reloadDisturbs = () => {
   if (!dashboards.has(panel()) || ["config", "developer-tools", "profile"].includes(panel())) return true;
@@ -29,7 +37,8 @@ const reloadDisturbs = () => {
   if (new URLSearchParams(location.search).has("edit") || (history.state && history.state.dialog)) return true;
   let el = document.activeElement;
   while (el && el.shadowRoot && el.shadowRoot.activeElement) el = el.shadowRoot.activeElement;
-  return !!(el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)) && el.type !== "checkbox");
+  if (el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)) && el.type !== "checkbox") return true;
+  return hasOpenForm(document);
 };
 const reloadWhenIdle = (version) => {
   clearTimeout(reloadTimer);
@@ -174,6 +183,9 @@ class LebensretterCard extends HTMLElement {
   }
 }
 
-customElements.define("lebensretter-card", LebensretterCard);
-window.customCards = window.customCards || [];
-window.customCards.push({ type: "lebensretter-card", name: "Lebensretter", description: "Pulsiert rot, solange ein Einsatz läuft" });
+// Ist die Karte zusätzlich von Hand eingebunden, darf sie nicht zweimal registriert werden.
+if (!customElements.get("lebensretter-card")) {
+  customElements.define("lebensretter-card", LebensretterCard);
+  window.customCards = window.customCards || [];
+  window.customCards.push({ type: "lebensretter-card", name: "Lebensretter", description: "Pulsiert rot, solange ein Einsatz läuft" });
+}

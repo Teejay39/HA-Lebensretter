@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.2.3
+
+- **Behoben:** Die Karte liest ihre Version jetzt aus der Adresse, unter der sie geladen wurde. Damit kann sie nicht mehr wegen einer vergessenen Zahl beim automatischen Aktualisieren aus dem Takt geraten.
+- **Behoben:** Ist die Karte zusätzlich von Hand als Ressource eingebunden, gibt es keinen Fehler mehr durch doppeltes Laden.
+- **Geändert:** Vor dem automatischen Neuladen werden auch offene Dialoge und offene Formulare anderer Karten beachtet.
+
 ## 0.2.2
 
 - **Behoben:** Nach einem Update musst du die Karte nicht mehr von Hand neu laden. Home Assistant merkt sich im Browser seine Startseite, und die zeigte noch auf die alte Kartendatei. Jetzt zeigt sie auf einen kleinen Lader, der nie zwischengespeichert wird und immer die aktuelle Karte holt. Offene Dashboards, etwa auf einem Wandtablet, laden sich selbst neu, sobald Home Assistant wieder da ist, aber nicht mitten in einer Eingabe, bei offenem Dialog oder beim Bearbeiten. (Beim Update auf diese Version kann noch ein letztes Neuladen nötig sein.)
