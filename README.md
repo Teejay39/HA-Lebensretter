@@ -8,7 +8,7 @@
 Macht aus den Benachrichtigungen der Ersthelfer-App **Region der Lebensretter** Entitäten, Ereignisse und eine Dashboard-Karte.
 Wirst du zu einer Reanimation alarmiert, kann dein Zuhause reagieren: Musik pausieren, Licht einschalten, die Familie informieren und ein Logbuch führen.
 
-<p align="center"><img src="docs/images/karte-mobil.png" alt="Die Lebensretter-Karte während eines Einsatzes" width="360"></p>
+<p align="center"><img src="docs/images/karte.gif" alt="Die rot blinkende Lebensretter-Karte während eines Einsatzes" width="360"></p>
 
 <sub>Alle Bilder zeigen erfundene Beispieldaten.</sub>
 
@@ -58,6 +58,12 @@ Zum Vergrößern anklicken. Die Karte folgt dem hellen oder dunklen Design deine
 Roter, pulsierender Rahmen mit Status, Einsatzdauer und Alarmzeit.
 
 <p align="center"><a href="docs/images/karte-hell.png"><img src="docs/images/karte-hell.png" alt="Die Karte bei einem Einsatz, hell" width="300"></a></p>
+
+### Für Angehörige
+
+Alle außer der alarmierten Person sehen dieselbe Karte ohne Buttons und können nichts drücken. Das passiert von selbst, sobald in den Einstellungen deine `person` gewählt ist und sie mit deinem Benutzer verknüpft ist.
+
+<p align="center"><a href="docs/images/karte-angehoerige.png"><img src="docs/images/karte-angehoerige.png" alt="Die Karte für Angehörige, ohne Buttons" width="300"></a></p>
 
 ### Probealarm
 
