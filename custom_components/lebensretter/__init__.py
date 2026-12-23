@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 from pathlib import Path
+from urllib.parse import quote
 
 from aiohttp import web
 import voluptuous as vol
@@ -15,6 +16,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
 
 from .const import CARD_URL, DOMAIN, FRONTEND_VERSION, LOADER_URL
@@ -26,6 +28,15 @@ type LebensretterConfigEntry = ConfigEntry[LebensretterManager]
 
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+# Steht direkt in der Startseite. Lädt jemand die Seite, während Home Assistant noch startet, gibt es den Lader noch
+# nicht. Ein gescheiterter Import wird nicht wiederholt, also versuchen wir es selbst alle 5 s. Die neue Adresse je
+# Versuch ist nötig, weil der Browser sich den Fehlschlag sonst merkt. Kodiert, damit die Startseite heil bleibt.
+RETRY_LOADER = "data:text/javascript," + quote(
+    f"const load = (n) => import(`${{location.origin}}{LOADER_URL}?n=${{n}}`)"
+    ".catch(() => setTimeout(load, 5000, n + 1)); load(0);",
+    safe="",
+)
 
 
 class CardLoaderView(HomeAssistantView):
@@ -63,7 +74,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     # Eingetragen wird nur der Lader. Er verweist auf die Karte mit Datei-Hash, also immer auf die neue Datei.
     digest = await hass.async_add_executor_job(lambda: hashlib.md5(card.read_bytes(), usedforsecurity=False).hexdigest()[:8])
     hass.http.register_view(CardLoaderView(f"{CARD_URL}?v={FRONTEND_VERSION}-{digest}"))
-    add_extra_js_url(hass, LOADER_URL)
+    add_extra_js_url(hass, RETRY_LOADER)
     websocket_api.async_register_command(hass, ws_version)
     return True
 
@@ -74,6 +85,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: LebensretterConfigEntry)
     # Erst den gespeicherten Stand laden, dann die Entitäten anlegen.
     await manager.async_start()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    # Nach den Entitäten und erst nach dem Start: Dann bekommen auch Automationen den nachgeholten Alarm mit.
+    entry.async_on_unload(async_at_started(hass, manager.async_catch_up))
     return True
 
 

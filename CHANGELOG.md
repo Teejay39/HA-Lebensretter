@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.4.1
+
+- **Behoben:** Manchmal zeigte das Dashboard statt der Karte „Konfigurationsfehler“, bis du neu geladen hast. Die Karte wartet jetzt, bis die Oberfläche von Home Assistant bereit ist.
+- **Behoben:** Wurde das Dashboard geöffnet, während Home Assistant noch startete, blieb die Karte auch danach im Konfigurationsfehler. Sie versucht es jetzt selbst weiter, bis die Integration da ist.
+- **Neu:** Kam ein Alarm, während Home Assistant neu gestartet ist, wird er danach nachgeholt, wenn die Meldung höchstens 5 Minuten alt ist. Ältere und schon erledigte Meldungen lösen nichts aus.
+- **Behoben:** Bist du während eines Neustarts heimgekommen, endet der Einsatz jetzt trotzdem. Bisher lief er bis zum Zeitablauf weiter.
+- **Behoben:** Ein vorher angekündigter Probealarm bleibt auch über einen Neustart ein Probealarm.
+- **Behoben:** Brauchte die Integration nach einem Neustart länger als fünf Minuten, bemerkte eine offene Seite ein Update nicht mehr.
+
 ## 0.4.0
 
 - **Geändert:** Die Karte sieht jetzt aus wie die der anderen Integrationen: großer Titel, Statusschild, Einsatzdauer mit Alarmzeit und runde Knöpfe. Während eines Einsatzes pulsiert weiterhin ein roter Rahmen.
