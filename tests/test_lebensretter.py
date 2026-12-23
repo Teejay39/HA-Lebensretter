@@ -332,3 +332,71 @@ async def test_reminder_after_15_minutes(hass, freezer):
     await press(hass, "button.lebensretter_not_accepted")
     await wait(16 * 60)
     assert len(reminders()) == 1  # nach Reaktion keine Erinnerung
+
+
+async def restart(hass, entry, source=None, person=None):
+    """Integration anhalten, die Welt ändern, wieder starten."""
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    if source:
+        await notify(hass, *source[0], age=source[1])
+    if person:
+        hass.states.async_set("person.alex", person, {"friendly_name": "Alex"})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+async def test_alarm_during_restart_is_caught_up(hass):
+    entry = await setup(hass)
+    await restart(hass, entry, source=(ALARM, 120))
+    state = hass.states.get("binary_sensor.lebensretter_alarm")
+    assert state.state == "on"
+    assert 110 < (dt_util.utcnow() - state.attributes["seit"]).total_seconds() < 130
+
+
+async def test_old_or_handled_alarm_stays_quiet_after_restart(hass):
+    entry = await setup(hass)
+    await restart(hass, entry, source=(ALARM, 900))
+    assert get(hass, "binary_sensor.lebensretter_alarm") == "off"
+    await notify(hass, *ALARM)
+    await press(hass, "button.lebensretter_not_accepted")
+    await restart(hass, entry)
+    assert get(hass, "binary_sensor.lebensretter_alarm") == "off"
+
+
+async def test_reappearing_sensor_without_time_is_ignored(hass):
+    await setup(hass)
+    attrs = {"android.title": ALARM[0], "android.text": ALARM[1]}
+    for gone in (lambda: hass.states.async_remove(SRC), lambda: hass.states.async_set(SRC, "unavailable")):
+        gone()
+        hass.states.async_set(SRC, "x", attrs)
+        await hass.async_block_till_done()
+        assert get(hass, "binary_sensor.lebensretter_alarm") == "off"
+
+
+async def test_return_home_during_restart(hass, freezer):
+    messages, log = await setup_full(hass)
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    await notify(hass, *ALARM)
+    await move(hass, freezer, "not_home", 2)
+    freezer.tick(timedelta(minutes=90))  # die normale Dauer ist inzwischen abgelaufen
+    await restart(hass, entry, person="home")
+    assert get(hass, "binary_sensor.lebensretter_alarm") == "off"
+    assert [c.data["message"] for c in messages] == ["Alex ist wieder zu Hause."]
+    assert [c.data["description"] for c in log] == ["Ende: heimkehr"]
+
+
+async def test_leaving_during_restart_still_ends_on_return(hass, freezer):
+    messages, log = await setup_full(hass)
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    await notify(hass, *ALARM)
+    await restart(hass, entry, person="not_home")
+    assert hass.states.get("binary_sensor.lebensretter_alarm").attributes["unterwegs"]
+    await move(hass, freezer, "home", 10)
+    assert len(messages) == 1 and len(log) == 1
+
+
+async def test_announced_probe_survives_restart(hass):
+    entry = await setup(hass)
+    await press(hass, "button.lebensretter_announce_test_alarm")
+    await restart(hass, entry, source=(ALARM, 0))
+    assert hass.states.get("binary_sensor.lebensretter_alarm").attributes["probealarm"]

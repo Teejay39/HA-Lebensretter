@@ -8,7 +8,7 @@ import logging
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, State, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import (
@@ -108,14 +108,11 @@ class LebensretterManager:
         self.started_at = _parse(data.get("started_at"))
         self.left_at = _parse(data.get("left_at"))
         self.away_at_alarm = data.get("away_at_alarm", False)
+        self._probe_until = _parse(data.get("probe_until"))
         self._app = data.get("app")
         self.last_seen = _parse(data.get("last_seen"))
         self.last_seen_kind = data.get("last_seen_kind")
         self._reminded = data.get("reminded", False)
-        if self.status != STATUS_IDLE:
-            # Eine abgelaufene Zeit löst sofort aus, so landet der Einsatz noch im Kalender.
-            self._schedule_end(self.ends_at or dt_util.utcnow())
-            self._schedule_reminder()
         self.entry.async_on_unload(
             async_track_state_change_event(
                 self.hass, [self.entry.data[CONF_SOURCE]], self._handle_notification
@@ -142,16 +139,38 @@ class LebensretterManager:
         await self._store.async_save(self._data())
 
     @callback
+    def async_catch_up(self, _hass: HomeAssistant | None = None) -> None:
+        """Nachholen, was während eines Neustarts passiert ist. Erst aufrufen, wenn alles geladen ist.
+
+        Danach erst laufen die Fristen an: Sonst beendete eine abgelaufene Zeit den Einsatz als Zeitablauf,
+        bevor bekannt ist, ob die Person schon zu Hause oder noch unterwegs ist.
+        """
+        if state := self.hass.states.get(self.entry.data[CONF_SOURCE]):
+            self._process(state, late=True)
+        self._check_presence()
+        if self.status != STATUS_IDLE:
+            if not self._cancel_end:
+                # Eine abgelaufene Zeit löst sofort aus, so landet der Einsatz noch im Kalender.
+                self._schedule_end(self.ends_at or dt_util.utcnow())
+            if not self._cancel_reminder:
+                self._schedule_reminder()
+
+    @callback
     def async_add_listener(self, listener: Callable[[str | None], None]) -> CALLBACK_TYPE:
         self._listeners.append(listener)
         return lambda: self._listeners.remove(listener)
 
     @callback
     def _handle_notification(self, event: Event[EventStateChangedData]) -> None:
-        state = event.data["new_state"]
+        old, state = event.data["old_state"], event.data["new_state"]
         self._check_source()
-        if state is None:
-            return
+        if state is not None:
+            # Taucht der Sensor erst (wieder) auf, kann darin eine längst erledigte Meldung stehen.
+            self._process(state, late=old is None or old.state == "unavailable")
+
+    @callback
+    def _process(self, state: State, late: bool) -> None:
+        """Meldung auswerten. „late“: nicht live gesehen, dann zählt nur eine nachweislich frische."""
         attrs = state.attributes
         package = self.entry.options.get(CONF_PACKAGE, "").strip()
         if package and attrs.get("package") != package:
@@ -166,25 +185,31 @@ class LebensretterManager:
             return
 
         # post_time kommt in Millisekunden. Alte oder doppelte Meldungen ignorieren.
+        now = dt_util.utcnow()
+        posted = now
         post_time = attrs.get("post_time")
-        if post_time is not None:
+        if post_time is None:
+            if late:
+                return
+        else:
             try:
-                age = dt_util.utcnow().timestamp() - float(post_time) / 1000
+                age = now.timestamp() - float(post_time) / 1000
             except (TypeError, ValueError):
                 return
             key = f"{kind}:{post_time}"
             if age > MAX_AGE_SECONDS or key == self._last_key:
                 return
             self._last_key = key
+            posted = now - timedelta(seconds=max(age, 0))
 
-        self.last_seen = dt_util.utcnow()
-        probe = bool(self._probe_until and self.last_seen < self._probe_until)
+        self.last_seen = now
+        probe = bool(self._probe_until and posted < self._probe_until)
         self.last_seen_kind = EVENT_PROBE if kind == EVENT_ALARM and probe else kind
         self._publish(None)
 
         if kind == EVENT_ALARM:
             self._app = attrs.get("package")
-            self.async_alarm(probe)
+            self.async_alarm(probe, since=posted if late else None)
         elif self.status == STATUS_ALARM:
             self.status = STATUS_ON_SCENE
             self._publish(EVENT_ON_SCENE)
@@ -267,7 +292,8 @@ class LebensretterManager:
         return state.name if state else "Dein Lebensretter"
 
     @callback
-    def async_alarm(self, probe: bool) -> None:
+    def async_alarm(self, probe: bool, since: datetime | None = None) -> None:
+        """„since“: Zeitpunkt eines nachgeholten Alarms."""
         now = dt_util.utcnow()
         if self.status != STATUS_IDLE and not self.probe:
             # Ein Probealarm darf einen echten Einsatz nicht überschreiben.
@@ -278,12 +304,15 @@ class LebensretterManager:
         self.status = STATUS_ALARM
         self.probe = probe
         self._probe_until = None
-        self.started_at = now
+        self.started_at = since or now
         self.left_at = None
         self.away_at_alarm = self.away
+        if since and self.away:
+            # Nachgeholt: Die Person kann erst nach dem Alarm losgegangen sein, die Heimkehr soll trotzdem zählen.
+            self.left_at, self.away_at_alarm = since, False
         self.end_reason = None
         minutes = self.entry.options.get(CONF_DURATION, DEFAULT_DURATION)
-        self._schedule_end(now + timedelta(minutes=minutes))
+        self._schedule_end(self.started_at + timedelta(minutes=minutes))
         if self.entry.options.get(CONF_NOTIFY_ALARM, False):
             self._notify(MSG_PROBE if probe else MSG_ALARM.format(name=self.name))
         self._notify_self()
@@ -294,11 +323,15 @@ class LebensretterManager:
     @callback
     def async_announce_probe(self) -> None:
         self._probe_until = dt_util.utcnow() + timedelta(seconds=PROBE_WINDOW_SECONDS)
+        self._store.async_delay_save(self._data, 1)
 
     @callback
     def _handle_person(self, event: Event[EventStateChangedData]) -> None:
         old, new = event.data["old_state"], event.data["new_state"]
-        if self.status == STATUS_IDLE or old is None or new is None:
+        if self.status == STATUS_IDLE or new is None:
+            return
+        if old is None or old.state in ("unknown", "unavailable"):
+            self._check_presence()
             return
         if new.state in ("unknown", "unavailable") or new.state == old.state:
             return
@@ -308,10 +341,27 @@ class LebensretterManager:
                 self.left_at = now
                 self._publish(None)
             return
-        went_out = self.left_at and (now - self.left_at).total_seconds() >= MIN_AWAY_SECONDS
+        self._came_home()
+
+    @callback
+    def _check_presence(self) -> None:
+        """Stand der Person übernehmen, wenn der Wechsel selbst nicht zu sehen war (etwa beim Neustart)."""
+        person = self.entry.options.get(CONF_PERSON)
+        state = self.hass.states.get(person) if person else None
+        if self.status == STATUS_IDLE or state is None or state.state in ("unknown", "unavailable"):
+            return
+        if state.state == "home":
+            self._came_home()
+        elif not self.left_at and not self.away_at_alarm:
+            self.left_at = dt_util.utcnow()
+            self._publish(None)
+
+    @callback
+    def _came_home(self) -> None:
+        went_out = self.left_at and (dt_util.utcnow() - self.left_at).total_seconds() >= MIN_AWAY_SECONDS
         if went_out or (self.away_at_alarm and self.status == STATUS_ON_SCENE):
             self.async_end(reason=END_HOME)
-        else:
+        elif self.left_at:
             self.left_at = None
             self._publish(None)
 
@@ -482,6 +532,7 @@ class LebensretterManager:
             "started_at": self.started_at.isoformat() if self.started_at else None,
             "left_at": self.left_at.isoformat() if self.left_at else None,
             "away_at_alarm": self.away_at_alarm,
+            "probe_until": self._probe_until.isoformat() if self._probe_until else None,
             "app": self._app,
             "last_seen": self.last_seen.isoformat() if self.last_seen else None,
             "last_seen_kind": self.last_seen_kind,

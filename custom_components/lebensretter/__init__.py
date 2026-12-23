@@ -16,6 +16,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
 
 from .const import CARD_URL, DOMAIN, FRONTEND_VERSION, LOADER_URL
@@ -84,6 +85,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: LebensretterConfigEntry)
     # Erst den gespeicherten Stand laden, dann die Entitäten anlegen.
     await manager.async_start()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    # Nach den Entitäten und erst nach dem Start: Dann bekommen auch Automationen den nachgeholten Alarm mit.
+    entry.async_on_unload(async_at_started(hass, manager.async_catch_up))
     return True
 
 
