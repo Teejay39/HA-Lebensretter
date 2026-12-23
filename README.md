@@ -25,11 +25,13 @@ Musik pausieren, das Licht auf dem Weg nach draußen einschalten, deine Familie 
 - Nur der echte Alarm zählt: News und andere Meldungen der App werden ignoriert
 - **Erkennt deine Heimkehr:** Wähle deine `person`, und der Einsatz endet, wenn du zurück bist
 - **Benachrichtigung mit Buttons** auf deinem Handy: *Nicht angenommen*, *Einsatz beenden*, *App öffnen*
+- **Erinnerung nach 15 Minuten**, falls der Einsatz dann noch läuft
 - **Dashboard-Karte**, die rot pulsiert, solange ein Einsatz läuft
 - **Nachrichten an Angehörige:** „wieder zu Hause“ (standardmäßig an) und auf Wunsch „wurde alarmiert“
 - **Einsatzlogbuch** in einem beliebigen Home-Assistant-Kalender: nur Zeiten, kein Ort, keine Patientendaten
 - **Probealarme** werden als solche gekennzeichnet und weder gezählt noch protokolliert
 - **Anzahl** und **Zeitpunkt des letzten Alarms**
+- **Warnung unter Reparaturen**, wenn der Benachrichtigungssensor fehlt, und ein Sensor für die letzte erkannte Meldung
 - Komplett über die Oberfläche einzurichten, alles ist optional
 
 ## Voraussetzungen
@@ -79,18 +81,21 @@ Musik pausieren, das Licht auf dem Weg nach draußen einschalten, deine Familie 
 | Alarm | An, solange ein Einsatz läuft. Attribute `probealarm`, `endet_um`, `unterwegs` |
 | Status | `ruhe`, `alarmiert`, `vor_ort` |
 | Einsatz (Ereignis) | `alarm`, `probealarm`, `einsatzstelle`, `beendet` (mit `grund`: `heimkehr`, `manuell`, `zeitablauf`, `nicht_angenommen`) |
-| Letzter Alarm, Anzahl Alarme | Ohne Probealarme |
+| Letzter Alarm, Anzahl Alarme | Gesetzt, wenn ein Einsatz endet. Ohne Probealarme und nicht angenommene Einsätze |
+| Letzte erkannte Meldung | Diagnose: wann zuletzt eine Alarm- oder Einsatzstellen-Meldung ankam, Attribut `art` |
 | Taste: Probealarm ankündigen | Der nächste Alarm innerhalb von 5 Minuten zählt als Probealarm |
 | Taste: Test auslösen | Simuliert einen Probealarm ohne die App |
 | Taste: Einsatz beenden | Beendet den Einsatz sofort |
-| Taste: Nicht angenommen | Bricht ab: kein Logbucheintrag, keine Heimkehr-Nachricht |
+| Taste: Nicht angenommen | Bricht ab: zählt nicht, kein Logbucheintrag, keine Heimkehr-Nachricht |
 
 ## Buttons und Karte
 
 > [!IMPORTANT]
 > Die Buttons wirken **nur in Home Assistant**. Annehmen oder ablehnen musst du den Alarm weiterhin **in der Lebensretter-App**.
 
-Wurden Angehörige über den Alarm informiert, erfahren sie bei *Nicht angenommen* auch, dass du doch nicht im Einsatz bist.
+Wurden Angehörige über den Alarm informiert, erfahren sie bei *Nicht angenommen* auch, dass du den Einsatz nicht angenommen hast.
+
+Läuft der Einsatz 15 Minuten nach dem Alarm noch, kommt einmal eine Erinnerung mit denselben Buttons (nur wenn **Mein Handy** eingestellt ist). Ohne Reaktion zählt der Einsatz.
 
 Die Karte ist nach dem Neustart verfügbar: **Dashboard bearbeiten → Karte hinzufügen → Lebensretter**. Ohne Einsatz ist sie für alle unsichtbar.
 
@@ -133,6 +138,8 @@ Die Entitäts-IDs hängen von der Sprache deines Home Assistant ab. Du findest s
 
 **Beim Alarm passiert nichts.** Sieh dir nach einem Alarm den Zustand deines Sensors *Letzte Benachrichtigung* an. Bleibt er auf `unknown`,
 prüfe in der Companion App den Benachrichtigungszugriff und die Zulassungsliste.
+
+**Warnung „bekommt keine Meldungen“.** Der gewählte Sensor fehlt oder ist nicht verfügbar. Unter **Einstellungen → Geräte & Dienste → Lebensretter → Neu konfigurieren** kannst du einen anderen wählen. Einen entzogenen Benachrichtigungszugriff am Handy erkennt die Integration nicht sicher.
 
 **Die App hat ihre Texte geändert.** Die erwarteten Texte stehen in [`const.py`](custom_components/lebensretter/const.py). Bitte eröffne ein Issue.
 

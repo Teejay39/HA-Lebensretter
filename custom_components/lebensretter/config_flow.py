@@ -51,6 +51,16 @@ def _settings_schema(hass: HomeAssistant) -> vol.Schema:
     )
 
 
+def _source_schema() -> vol.Schema:
+    return vol.Schema(
+        {
+            vol.Required(CONF_SOURCE): selector.EntitySelector(
+                selector.EntitySelectorConfig(domain="sensor", integration="mobile_app")
+            )
+        }
+    )
+
+
 def _clean(user_input: dict[str, Any]) -> dict[str, Any]:
     return {**user_input, CONF_DURATION: int(user_input[CONF_DURATION])}
 
@@ -65,14 +75,21 @@ class LebensretterConfigFlow(ConfigFlow, domain=DOMAIN):
             self._abort_if_unique_id_configured()
             self._source = user_input[CONF_SOURCE]
             return await self.async_step_settings()
-        schema = vol.Schema(
-            {
-                vol.Required(CONF_SOURCE): selector.EntitySelector(
-                    selector.EntitySelectorConfig(domain="sensor", integration="mobile_app")
-                )
-            }
+        return self.async_show_form(step_id="user", data_schema=_source_schema())
+
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Anderen Benachrichtigungssensor wählen, etwa nach einem Handywechsel."""
+        entry = self._get_reconfigure_entry()
+        if user_input is not None:
+            source = user_input[CONF_SOURCE]
+            other = await self.async_set_unique_id(source)
+            if other and other.entry_id != entry.entry_id:
+                return self.async_abort(reason="already_configured")
+            return self.async_update_reload_and_abort(entry, unique_id=source, data_updates={CONF_SOURCE: source})
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=self.add_suggested_values_to_schema(_source_schema(), entry.data),
         )
-        return self.async_show_form(step_id="user", data_schema=schema)
 
     async def async_step_settings(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:

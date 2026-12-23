@@ -2,7 +2,7 @@
 // Kommt aus der Adresse, unter der die Karte geladen wurde (?v=<Version>-<Hash>), damit erkennt die Karte, dass der
 // Browser eine alte Version geladen hat. Der Notfallwert muss zu FRONTEND_VERSION in const.py passen (ein Test prüft das).
 const CARD_VERSION = (() => {
-  try { return new URL(import.meta.url).searchParams.get("v").split("-")[0]; } catch (e) { return "0.2.3"; }
+  try { return new URL(import.meta.url).searchParams.get("v").split("-")[0]; } catch (e) { return "0.3.0"; }
 })();
 
 // Nach einem Update behält eine offene Seite (etwa ein Wandtablet) die alte Karte. Nach jeder (Wieder-)Verbindung

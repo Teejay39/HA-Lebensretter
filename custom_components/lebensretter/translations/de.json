@@ -26,10 +26,18 @@
           "package": "Kann leer bleiben. Damit zählen nur Benachrichtigungen dieser einen Android-App (interne Kennung, steht beim Benachrichtigungssensor im Attribut „package“).",
           "notify_self": "Bekommt beim Alarm eine leise Benachrichtigung mit Buttons für dein Zuhause."
         }
+      },
+      "reconfigure": {
+        "title": "Sensor wechseln",
+        "description": "Wähle den Sensor „Letzte Benachrichtigung“ deines Handys.",
+        "data": {
+          "source_entity": "Benachrichtigungssensor"
+        }
       }
     },
     "abort": {
-      "already_configured": "Dieser Sensor ist bereits eingerichtet."
+      "already_configured": "Dieser Sensor ist bereits eingerichtet.",
+      "reconfigure_successful": "Der Sensor wurde gewechselt."
     }
   },
   "options": {
@@ -73,6 +81,9 @@
       },
       "count": {
         "name": "Anzahl Alarme"
+      },
+      "last_seen": {
+        "name": "Letzte erkannte Meldung"
       }
     },
     "event": {
@@ -103,6 +114,12 @@
       "dismiss": {
         "name": "Nicht angenommen"
       }
+    }
+  },
+  "issues": {
+    "source_missing": {
+      "title": "Lebensretter bekommt keine Meldungen",
+      "description": "Der Benachrichtigungssensor `{sensor}` fehlt, ist deaktiviert oder nicht verfügbar. Ein Alarm würde nicht erkannt.\n\nPrüfe in der Companion App den Sensor „Letzte Benachrichtigung“. Heißt er jetzt anders, wähle ihn unter **Einstellungen → Geräte & Dienste → Lebensretter → Neu konfigurieren**."
     }
   }
 }

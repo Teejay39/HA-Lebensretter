@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from homeassistant.config_entries import SOURCE_USER
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed, async_mock_service
 
@@ -55,7 +56,7 @@ async def test_alarm_flow(hass):
     await notify(hass, *ALARM)
     assert get(hass, "binary_sensor.lebensretter_alarm") == "on"
     assert get(hass, "sensor.lebensretter_status") == "alarmiert"
-    assert get(hass, "sensor.lebensretter_alarm_count") == "1"
+    assert get(hass, "sensor.lebensretter_alarm_count") == "0"  # zählt erst nach Abschluss
     await notify(hass, "Einsatzstelle erreicht 📌", "Bitte Ankunft bestätigen.")
     assert get(hass, "sensor.lebensretter_status") == "vor_ort"
     await notify(hass, "Einsatz abgeschlossen ✅", "Der Alarm wurde automatisch beendet.")
@@ -202,7 +203,7 @@ async def test_own_notification_and_dismiss(hass):
     await hass.async_block_till_done()
     assert get(hass, "binary_sensor.lebensretter_alarm") == "off"
     assert own[-1].data["message"] == "clear_notification"
-    assert family[-1].data["message"].endswith("ist doch nicht im Einsatz.")
+    assert family[-1].data["message"].endswith("hat den Einsatz nicht angenommen.")
     assert not log
 
 
@@ -253,3 +254,78 @@ def test_version_command_and_versions_match(hass):
     assert "new URL(import.meta.url)" in card
     assert re.search(r'catch \(e\) \{ return "([\d.]+)"; \}', card).group(1) == FRONTEND_VERSION
     assert json.loads((component / "manifest.json").read_text(encoding="utf-8"))["version"] == FRONTEND_VERSION
+
+
+async def test_missing_source_raises_issue(hass, freezer):
+    entry = await setup(hass)
+    registry = ir.async_get(hass)
+    issue = f"source_missing_{entry.entry_id}"
+    hass.states.async_remove(SRC)
+    await hass.async_block_till_done()
+    assert registry.async_get_issue(DOMAIN, issue) is None  # Schonfrist
+    freezer.tick(timedelta(seconds=601))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert registry.async_get_issue(DOMAIN, issue)
+    hass.states.async_set(SRC, "unknown")
+    await hass.async_block_till_done()
+    assert registry.async_get_issue(DOMAIN, issue) is None
+
+
+async def test_last_seen_only_for_recognized_notifications(hass):
+    await setup(hass)
+    entity = "sensor.lebensretter_last_recognized_notification"
+    await notify(hass, "News", "Neuigkeiten")
+    assert get(hass, entity) == "unknown"
+    await press(hass, "button.lebensretter_announce_test_alarm")
+    await notify(hass, *ALARM)
+    assert get(hass, entity) != "unknown"
+    assert hass.states.get(entity).attributes["art"] == "probealarm"
+
+
+async def test_reconfigure_changes_sensor(hass):
+    entry = await setup(hass)
+    result = await entry.start_reconfigure_flow(hass)
+    hass.states.async_set("sensor.new_phone", "unknown")
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"source_entity": "sensor.new_phone"})
+    await hass.async_block_till_done()
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.data["source_entity"] == entry.unique_id == "sensor.new_phone"
+
+
+async def test_only_accepted_incidents_count(hass):
+    await setup(hass)
+    count, last = "sensor.lebensretter_alarm_count", "sensor.lebensretter_last_alarm"
+    await notify(hass, *ALARM)
+    await press(hass, "button.lebensretter_not_accepted")
+    assert get(hass, count) == "0" and get(hass, last) == "unknown"
+    await notify(hass, *ALARM, age=1)
+    await press(hass, "button.lebensretter_end_incident")
+    assert get(hass, count) == "1" and get(hass, last) != "unknown"
+
+
+async def test_reminder_after_15_minutes(hass, freezer):
+    own = async_mock_service(hass, "notify", "mobile_app_me")
+    await setup(hass, {"notify_self": "mobile_app_me"})
+
+    async def wait(seconds):
+        freezer.tick(timedelta(seconds=seconds))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+
+    def reminders():
+        return [c for c in own if c.data["data"].get("channel") == "Lebensretter Erinnerung"]
+
+    await notify(hass, *ALARM)
+    await wait(14 * 60)
+    assert not reminders()
+    await wait(61)
+    assert len(reminders()) == 1
+    assert [a["title"] for a in reminders()[0].data["data"]["actions"]] == ["Nicht angenommen", "Einsatz beenden"]
+    await wait(15 * 60)
+    assert len(reminders()) == 1  # nur einmal
+    await press(hass, "button.lebensretter_end_incident")
+    await notify(hass, *ALARM, age=1)
+    await press(hass, "button.lebensretter_not_accepted")
+    await wait(16 * 60)
+    assert len(reminders()) == 1  # nach Reaktion keine Erinnerung

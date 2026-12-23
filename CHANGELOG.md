@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.3.0
+
+- **Neu:** Läuft ein Einsatz nach 15 Minuten noch, bekommst du einmal eine **Erinnerung mit Buttons**, damit du ihn nicht vergisst. Vorher kommt bewusst nichts, was beim Navigieren stört.
+- **Geändert:** Einen mit **Nicht angenommen** abgelehnten Alarm zählen **Anzahl Alarme** und **Letzter Alarm** nicht mehr mit. Beide werden erst gesetzt, wenn ein Einsatz normal endet.
+- **Geändert:** Angehörige lesen dann „… hat den Einsatz nicht angenommen.“
+- **Neu:** Fehlt der Benachrichtigungssensor deines Handys länger als 10 Minuten oder ist er deaktiviert, warnt dich Home Assistant unter **Reparaturen**. Bisher blieb ein Alarm dann unbemerkt aus.
+- **Neu:** Sensor **Letzte erkannte Meldung** (Diagnose). Damit siehst du, ob eine Meldung der App wirklich angekommen ist.
+- **Neu:** Nach einem Handywechsel kannst du den Sensor über **Neu konfigurieren** tauschen, ohne alles neu einzurichten.
+
 ## 0.2.3
 
 - **Behoben:** Die Karte liest ihre Version jetzt aus der Adresse, unter der sie geladen wurde. Damit kann sie nicht mehr wegen einer vergessenen Zahl beim automatischen Aktualisieren aus dem Takt geraten.
