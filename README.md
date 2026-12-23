@@ -8,7 +8,10 @@
 Macht aus den Benachrichtigungen der Ersthelfer-App **Region der Lebensretter** Entitäten, Ereignisse und eine Dashboard-Karte.
 Wirst du zu einer Reanimation alarmiert, kann dein Zuhause reagieren: Musik pausieren, Licht einschalten, die Familie informieren und ein Logbuch führen.
 
-<p align="center"><img src="docs/images/karte.gif" alt="Die rot blinkende Lebensretter-Karte während eines Einsatzes" width="360"></p>
+<p align="center">
+  <img src="docs/images/karte-dunkel.gif" alt="Die rot blinkende Lebensretter-Karte, dunkel" width="360">
+  <img src="docs/images/karte.gif" alt="Die rot blinkende Lebensretter-Karte, hell" width="360">
+</p>
 
 <sub>Alle Bilder zeigen erfundene Beispieldaten.</sub>
 
@@ -57,25 +60,37 @@ Zum Vergrößern anklicken. Die Karte folgt dem hellen oder dunklen Design deine
 
 Roter, pulsierender Rahmen mit Status, Einsatzdauer und Alarmzeit.
 
-<p align="center"><a href="docs/images/karte-hell.png"><img src="docs/images/karte-hell.png" alt="Die Karte bei einem Einsatz, hell" width="300"></a></p>
+<p align="center">
+  <a href="docs/images/karte-dunkel.png"><img src="docs/images/karte-dunkel.png" alt="Die Karte bei einem Einsatz, hell, dunkel" width="300"></a>
+  <a href="docs/images/karte-hell.png"><img src="docs/images/karte-hell.png" alt="Die Karte bei einem Einsatz, hell, hell" width="300"></a>
+</p>
 
 ### Für Angehörige
 
 Alle außer der alarmierten Person sehen dieselbe Karte ohne Buttons und können nichts drücken. Das passiert von selbst, sobald in den Einstellungen deine `person` gewählt ist und sie mit deinem Benutzer verknüpft ist.
 
-<p align="center"><a href="docs/images/karte-angehoerige.png"><img src="docs/images/karte-angehoerige.png" alt="Die Karte für Angehörige, ohne Buttons" width="300"></a></p>
+<p align="center">
+  <a href="docs/images/karte-angehoerige-dunkel.png"><img src="docs/images/karte-angehoerige-dunkel.png" alt="Die Karte für Angehörige, ohne Buttons, dunkel" width="300"></a>
+  <a href="docs/images/karte-angehoerige.png"><img src="docs/images/karte-angehoerige.png" alt="Die Karte für Angehörige, ohne Buttons, hell" width="300"></a>
+</p>
 
 ### Probealarm
 
 Dieselbe Karte in Orange, damit man einen Test sofort erkennt.
 
-<p align="center"><a href="docs/images/karte-probealarm.png"><img src="docs/images/karte-probealarm.png" alt="Die Karte bei einem Probealarm" width="300"></a></p>
+<p align="center">
+  <a href="docs/images/karte-probealarm-dunkel.png"><img src="docs/images/karte-probealarm-dunkel.png" alt="Die Karte bei einem Probealarm, dunkel" width="300"></a>
+  <a href="docs/images/karte-probealarm.png"><img src="docs/images/karte-probealarm.png" alt="Die Karte bei einem Probealarm, hell" width="300"></a>
+</p>
 
 ### Ruhe
 
 Nur sichtbar, wenn `show_idle` eingeschaltet ist.
 
-<p align="center"><a href="docs/images/karte-ruhe.png"><img src="docs/images/karte-ruhe.png" alt="Die Karte ohne Einsatz" width="300"></a></p>
+<p align="center">
+  <a href="docs/images/karte-ruhe-dunkel.png"><img src="docs/images/karte-ruhe-dunkel.png" alt="Die Karte ohne Einsatz, dunkel" width="300"></a>
+  <a href="docs/images/karte-ruhe.png"><img src="docs/images/karte-ruhe.png" alt="Die Karte ohne Einsatz, hell" width="300"></a>
+</p>
 
 ## Kartenoptionen
 
