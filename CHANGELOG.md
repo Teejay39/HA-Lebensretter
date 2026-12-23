@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.4.0
+
+- **Geändert:** Die Karte sieht jetzt aus wie die der anderen Integrationen: großer Titel, Statusschild, Einsatzdauer mit Alarmzeit und runde Knöpfe. Während eines Einsatzes pulsiert weiterhin ein roter Rahmen.
+- **Neu:** Auf breiten Karten stehen Titel und Einsatzdauer nebeneinander.
+- **Geändert:** Die Anleitung ist kürzer. Details stehen auf eigenen Seiten.
+
 ## 0.3.0
 
 - **Neu:** Läuft ein Einsatz nach 15 Minuten noch, bekommst du einmal eine **Erinnerung mit Buttons**, damit du ihn nicht vergisst. Vorher kommt bewusst nichts, was beim Navigieren stört.

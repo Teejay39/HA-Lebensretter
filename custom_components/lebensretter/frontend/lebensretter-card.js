@@ -2,7 +2,7 @@
 // Kommt aus der Adresse, unter der die Karte geladen wurde (?v=<Version>-<Hash>), damit erkennt die Karte, dass der
 // Browser eine alte Version geladen hat. Der Notfallwert muss zu FRONTEND_VERSION in const.py passen (ein Test prüft das).
 const CARD_VERSION = (() => {
-  try { return new URL(import.meta.url).searchParams.get("v").split("-")[0]; } catch (e) { return "0.3.0"; }
+  try { return new URL(import.meta.url).searchParams.get("v").split("-")[0]; } catch (e) { return "0.4.0"; }
 })();
 
 // Nach einem Update behält eine offene Seite (etwa ein Wandtablet) die alte Karte. Nach jeder (Wieder-)Verbindung
@@ -67,19 +67,40 @@ const watchVersion = (connection) => {
 const STYLE = `
   :host { display: block; }
   :host([hidden]) { display: none; }
-  ha-card { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-  .kopf { display: flex; align-items: center; gap: 14px; }
-  ha-icon { --mdc-icon-size: 36px; }
-  .titel { font-size: 18px; font-weight: 600; }
-  .info { font-size: 14px; opacity: .9; }
-  .aktiv { background: #C9283E; color: #fff; animation: puls 1.6s ease-in-out infinite; }
-  .probe { background: #B45309; }
-  .knoepfe { display: flex; gap: 8px; }
-  button { flex: 1; border: 1px solid rgba(255,255,255,.7); border-radius: 10px; background: transparent;
-           color: inherit; font: inherit; padding: 10px; cursor: pointer; }
-  @keyframes puls { 0%, 100% { filter: brightness(1); box-shadow: 0 0 0 0 rgba(201,40,62,.7); }
-                    50% { filter: brightness(1.25); box-shadow: 0 0 18px 4px rgba(201,40,62,.7); } }
-  @media (prefers-reduced-motion: reduce) { .aktiv { animation: none; } }
+  ha-card { --c: var(--success-color, #43a047); container-type: inline-size; box-sizing: border-box; padding: 16px; }
+  ha-card.aktiv { --c: #C9283E; border: 2px solid var(--c); animation: puls 1.6s ease-in-out infinite;
+    background: color-mix(in srgb, var(--c) 9%, var(--card-background-color, #fff)); }
+  ha-card.probe { --c: var(--warning-color, #e08600); }
+  .body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .kopf { display: flex; align-items: flex-start; gap: 12px; }
+  .kopf > ha-icon { flex: none; --mdc-icon-size: 32px; color: var(--secondary-text-color); }
+  .aktiv .kopf > ha-icon { color: var(--c); }
+  .kopftext { flex: 1; min-width: 0; }
+  .titel { font-size: 1.15rem; font-weight: 600; color: var(--primary-text-color); }
+  .meta { margin-top: 2px; font-size: .85rem; color: var(--secondary-text-color); }
+  .pill { flex: none; padding: 4px 12px; border-radius: 16px; font-size: .8rem; font-weight: 500; white-space: nowrap;
+          color: color-mix(in srgb, var(--c) 70%, var(--primary-text-color)); background: color-mix(in srgb, var(--c) 18%, transparent); }
+  .zeile { display: flex; gap: 12px; padding: 12px; border-radius: 12px; border-left: 4px solid var(--c);
+           background: color-mix(in srgb, var(--primary-text-color) 5%, transparent); }
+  .zeile ha-icon { flex: none; --mdc-icon-size: 22px; color: var(--secondary-text-color); }
+  .zeile > div { flex: 1; min-width: 0; }
+  .linie { display: flex; justify-content: space-between; gap: 12px; font-size: .9rem; color: var(--primary-text-color); }
+  .dauer { color: color-mix(in srgb, var(--c) 70%, var(--primary-text-color)); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .sub { margin-top: 3px; font-size: .78rem; color: var(--secondary-text-color); }
+  .knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
+  button { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 12px;
+           border: 0; border-radius: 20px; background: var(--secondary-background-color); color: var(--primary-text-color);
+           font: inherit; font-size: .85rem; cursor: pointer; }
+  button:hover { filter: brightness(1.08); }
+  button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+  button ha-icon { --mdc-icon-size: 18px; }
+  @container (min-width: 600px) {
+    .body.lauf { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 14px; }
+    .knoepfe { grid-column: 1 / -1; }
+  }
+  @keyframes puls { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c) 60%, transparent); }
+                    50% { box-shadow: 0 0 18px 4px color-mix(in srgb, var(--c) 70%, transparent); } }
+  @media (prefers-reduced-motion: reduce) { ha-card.aktiv { animation: none; } }
 `;
 
 class LebensretterCard extends HTMLElement {
@@ -147,23 +168,29 @@ class LebensretterCard extends HTMLElement {
     const buttons = on && this._config.show_buttons && (!a.user_id || (this._hass.user || {}).id === a.user_id);
     this._key = key;
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
-    let title = "Kein Einsatz", info = "Alles ruhig", css = "", icon = "mdi:heart-outline";
-    if (!state) info = "Lebensretter-Integration nicht gefunden";
+    let title = "Kein Einsatz", meta = "Alles ruhig", pill = state ? "Ruhe" : "", css = "", icon = "mdi:heart-outline";
+    if (!state) meta = "Lebensretter-Integration nicht gefunden";
     if (on) {
       title = a.probealarm ? "Probealarm" : "Reanimation läuft";
       css = a.probealarm ? "aktiv probe" : "aktiv";
       icon = "mdi:heart-pulse";
-      info = a.vor_ort ? "An der Einsatzstelle" : a.unterwegs ? "Unterwegs" : "Alarmiert";
+      pill = a.vor_ort ? "Vor Ort" : a.unterwegs ? "Unterwegs" : "Alarmiert";
+      meta = a.name || "";
     }
-    this.shadowRoot.innerHTML = `<style>${STYLE}</style>
-      <ha-card class="${css}">
-        <div class="kopf"><ha-icon icon="${icon}"></ha-icon>
-          <div><div class="titel">${title}</div><div class="info"></div></div></div>
-        ${buttons ? `<div class="knoepfe">
-          <button data-key="dismiss">Nicht angenommen</button><button data-key="end">Einsatz beenden</button></div>` : ""}
-      </ha-card>`;
-    this._info = on ? `${a.name ? a.name + " · " : ""}${info}` : info;
     this._since = on && a.seit ? new Date(a.seit) : null;
+    this.shadowRoot.innerHTML = `<style>${STYLE}</style>
+      <ha-card class="${css}"><div class="body ${this._since ? "lauf" : ""}">
+        <div class="kopf"><ha-icon icon="${icon}"></ha-icon>
+          <div class="kopftext"><div class="titel">${title}</div><div class="meta"></div></div>
+          ${pill ? `<span class="pill">${pill}</span>` : ""}</div>
+        ${this._since ? `<div class="zeile"><ha-icon icon="mdi:timer-outline"></ha-icon><div>
+          <div class="linie"><span>Einsatz läuft seit</span><span class="dauer"></span></div>
+          <div class="sub">Alarmiert um ${this._since.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })} Uhr</div></div></div>` : ""}
+        ${buttons ? `<div class="knoepfe">
+          <button data-key="dismiss"><ha-icon icon="mdi:close"></ha-icon>Nicht angenommen</button>
+          <button data-key="end"><ha-icon icon="mdi:check"></ha-icon>Einsatz beenden</button></div>` : ""}
+      </div></ha-card>`;
+    this.shadowRoot.querySelector(".meta").textContent = meta; // Name kommt vom Nutzer, nie als HTML
     this.shadowRoot.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
       const entity_id = this._button(b.dataset.key);
       if (entity_id) this._hass.callService("button", "press", { entity_id });
@@ -172,14 +199,10 @@ class LebensretterCard extends HTMLElement {
   }
 
   _time() {
-    const el = this.shadowRoot && this.shadowRoot.querySelector(".info");
-    if (!el) return;
-    let text = this._info;
-    if (this._since) {
-      const s = Math.max(0, Math.floor((Date.now() - this._since) / 1000));
-      text += ` · seit ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} min`;
-    }
-    el.textContent = text;
+    const el = this.shadowRoot && this.shadowRoot.querySelector(".dauer");
+    if (!el || !this._since) return;
+    const s = Math.max(0, Math.floor((Date.now() - this._since) / 1000));
+    el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} min`;
   }
 }
 
