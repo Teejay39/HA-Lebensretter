@@ -14,6 +14,9 @@
       },
       "count": {
         "default": "mdi:counter"
+      },
+      "last_seen": {
+        "default": "mdi:cellphone-check"
       }
     },
     "event": {

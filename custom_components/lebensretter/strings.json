@@ -26,10 +26,18 @@
           "package": "Can stay empty. Only notifications of this Android app count (its internal ID, see the attribute “package” of the notification sensor).",
           "notify_self": "Gets a silent notification with buttons for your home when you are alerted."
         }
+      },
+      "reconfigure": {
+        "title": "Change sensor",
+        "description": "Pick your phone's 'Last notification' sensor.",
+        "data": {
+          "source_entity": "Notification sensor"
+        }
       }
     },
     "abort": {
-      "already_configured": "This sensor is already set up."
+      "already_configured": "This sensor is already set up.",
+      "reconfigure_successful": "The sensor has been changed."
     }
   },
   "options": {
@@ -73,6 +81,9 @@
       },
       "count": {
         "name": "Alarm count"
+      },
+      "last_seen": {
+        "name": "Last recognized notification"
       }
     },
     "event": {
@@ -103,6 +114,12 @@
       "dismiss": {
         "name": "Not accepted"
       }
+    }
+  },
+  "issues": {
+    "source_missing": {
+      "title": "Lebensretter receives no notifications",
+      "description": "The notification sensor `{sensor}` is missing, disabled or unavailable. An alarm would not be recognized.\n\nCheck the 'Last notification' sensor in the Companion App. If it has a new name, pick it under **Settings → Devices & services → Lebensretter → Reconfigure**."
     }
   }
 }

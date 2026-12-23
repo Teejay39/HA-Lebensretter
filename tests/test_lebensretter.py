@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from homeassistant.config_entries import SOURCE_USER
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed, async_mock_service
 
@@ -253,3 +254,40 @@ def test_version_command_and_versions_match(hass):
     assert "new URL(import.meta.url)" in card
     assert re.search(r'catch \(e\) \{ return "([\d.]+)"; \}', card).group(1) == FRONTEND_VERSION
     assert json.loads((component / "manifest.json").read_text(encoding="utf-8"))["version"] == FRONTEND_VERSION
+
+
+async def test_missing_source_raises_issue(hass, freezer):
+    entry = await setup(hass)
+    registry = ir.async_get(hass)
+    issue = f"source_missing_{entry.entry_id}"
+    hass.states.async_remove(SRC)
+    await hass.async_block_till_done()
+    assert registry.async_get_issue(DOMAIN, issue) is None  # Schonfrist
+    freezer.tick(timedelta(seconds=601))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert registry.async_get_issue(DOMAIN, issue)
+    hass.states.async_set(SRC, "unknown")
+    await hass.async_block_till_done()
+    assert registry.async_get_issue(DOMAIN, issue) is None
+
+
+async def test_last_seen_only_for_recognized_notifications(hass):
+    await setup(hass)
+    entity = "sensor.lebensretter_last_recognized_notification"
+    await notify(hass, "News", "Neuigkeiten")
+    assert get(hass, entity) == "unknown"
+    await press(hass, "button.lebensretter_announce_test_alarm")
+    await notify(hass, *ALARM)
+    assert get(hass, entity) != "unknown"
+    assert hass.states.get(entity).attributes["art"] == "probealarm"
+
+
+async def test_reconfigure_changes_sensor(hass):
+    entry = await setup(hass)
+    result = await entry.start_reconfigure_flow(hass)
+    hass.states.async_set("sensor.new_phone", "unknown")
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"source_entity": "sensor.new_phone"})
+    await hass.async_block_till_done()
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.data["source_entity"] == entry.unique_id == "sensor.new_phone"

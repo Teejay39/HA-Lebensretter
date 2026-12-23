@@ -1,5 +1,7 @@
 """Konstanten. Ändert die App ihre Texte, muss nur diese Datei angepasst werden."""
 
+from datetime import timedelta
+
 DOMAIN = "lebensretter"
 
 CONF_SOURCE = "source_entity"
@@ -18,7 +20,7 @@ ACTION_DISMISS = "LEBENSRETTER_ABLEHNEN"
 ACTION_END = "LEBENSRETTER_ENDE"
 
 # Muss zu manifest.json und zum Notfallwert in der Karte passen (ein Test prüft das).
-FRONTEND_VERSION = "0.2.3"
+FRONTEND_VERSION = "0.3.0"
 CARD_URL = "/lebensretter_static/lebensretter-card.js"
 # Unter /api/, weil der Service Worker von Home Assistant dort nie etwas zwischenspeichert
 LOADER_URL = "/api/lebensretter/card.js"
@@ -30,6 +32,9 @@ MAX_AGE_SECONDS = 300
 MIN_AWAY_SECONDS = 300
 # Solange die Person unterwegs ist, läuft der Einsatz höchstens so lange.
 MAX_INCIDENT_HOURS = 4
+# So oft wird nach dem Quellsensor gesehen, und so lange darf er fehlen, bevor gewarnt wird.
+SOURCE_CHECK_INTERVAL = timedelta(minutes=15)
+SOURCE_GRACE_SECONDS = 600
 
 END_HOME = "heimkehr"
 END_MANUAL = "manuell"
