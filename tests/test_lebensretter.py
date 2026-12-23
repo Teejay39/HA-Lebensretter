@@ -56,7 +56,7 @@ async def test_alarm_flow(hass):
     await notify(hass, *ALARM)
     assert get(hass, "binary_sensor.lebensretter_alarm") == "on"
     assert get(hass, "sensor.lebensretter_status") == "alarmiert"
-    assert get(hass, "sensor.lebensretter_alarm_count") == "1"
+    assert get(hass, "sensor.lebensretter_alarm_count") == "0"  # zählt erst nach Abschluss
     await notify(hass, "Einsatzstelle erreicht 📌", "Bitte Ankunft bestätigen.")
     assert get(hass, "sensor.lebensretter_status") == "vor_ort"
     await notify(hass, "Einsatz abgeschlossen ✅", "Der Alarm wurde automatisch beendet.")
@@ -203,7 +203,7 @@ async def test_own_notification_and_dismiss(hass):
     await hass.async_block_till_done()
     assert get(hass, "binary_sensor.lebensretter_alarm") == "off"
     assert own[-1].data["message"] == "clear_notification"
-    assert family[-1].data["message"].endswith("ist doch nicht im Einsatz.")
+    assert family[-1].data["message"].endswith("hat den Einsatz nicht angenommen.")
     assert not log
 
 
@@ -291,3 +291,14 @@ async def test_reconfigure_changes_sensor(hass):
     await hass.async_block_till_done()
     assert result["reason"] == "reconfigure_successful"
     assert entry.data["source_entity"] == entry.unique_id == "sensor.new_phone"
+
+
+async def test_only_accepted_incidents_count(hass):
+    await setup(hass)
+    count, last = "sensor.lebensretter_alarm_count", "sensor.lebensretter_last_alarm"
+    await notify(hass, *ALARM)
+    await press(hass, "button.lebensretter_not_accepted")
+    assert get(hass, count) == "0" and get(hass, last) == "unknown"
+    await notify(hass, *ALARM, age=1)
+    await press(hass, "button.lebensretter_end_incident")
+    assert get(hass, count) == "1" and get(hass, last) != "unknown"

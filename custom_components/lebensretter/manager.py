@@ -266,6 +266,7 @@ class LebensretterManager:
             # Ein Probealarm darf einen echten Einsatz nicht überschreiben.
             if probe:
                 return
+            self._count_incident()
             self._log_incident(now, END_TIMEOUT)
         self.status = STATUS_ALARM
         self.probe = probe
@@ -274,9 +275,6 @@ class LebensretterManager:
         self.left_at = None
         self.away_at_alarm = self.away
         self.end_reason = None
-        if not probe:
-            self.last_alarm = now
-            self.count += 1
         minutes = self.entry.options.get(CONF_DURATION, DEFAULT_DURATION)
         self._schedule_end(now + timedelta(minutes=minutes))
         if self.entry.options.get(CONF_NOTIFY_ALARM, False):
@@ -326,6 +324,7 @@ class LebensretterManager:
         if self.status == STATUS_IDLE:
             return
         if not self.probe:
+            self._count_incident()
             self._log_incident(dt_util.utcnow(), reason)
             if reason == END_HOME and self.entry.options.get(CONF_NOTIFY_RETURN, True):
                 self._notify(MSG_RETURN.format(name=self.name))
@@ -333,7 +332,7 @@ class LebensretterManager:
 
     @callback
     def async_dismiss(self) -> None:
-        """Alarm nicht angenommen: kein Logbuch, keine Heimkehr-Nachricht."""
+        """Alarm nicht angenommen: zählt nicht, kein Logbuch, keine Heimkehr-Nachricht."""
         self._cancel_timer()
         if self.status == STATUS_IDLE:
             return
@@ -379,6 +378,12 @@ class LebensretterManager:
     def _notify(self, message: str) -> None:
         for service in self.entry.options.get(CONF_NOTIFY, []):
             self._call("notify", service.removeprefix("notify."), {"title": MSG_TITLE, "message": message})
+
+    @callback
+    def _count_incident(self) -> None:
+        """Erst ein abgeschlossener, nicht abgelehnter Einsatz zählt."""
+        self.last_alarm = self.started_at
+        self.count += 1
 
     @callback
     def _log_incident(self, end: datetime, reason: str) -> None:

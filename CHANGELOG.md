@@ -2,6 +2,8 @@
 
 ## 0.3.0
 
+- **Geändert:** Einen mit **Nicht angenommen** abgelehnten Alarm zählen **Anzahl Alarme** und **Letzter Alarm** nicht mehr mit. Beide werden erst gesetzt, wenn ein Einsatz normal endet.
+- **Geändert:** Angehörige lesen dann „… hat den Einsatz nicht angenommen.“
 - **Neu:** Fehlt der Benachrichtigungssensor deines Handys länger als 10 Minuten oder ist er deaktiviert, warnt dich Home Assistant unter **Reparaturen**. Bisher blieb ein Alarm dann unbemerkt aus.
 - **Neu:** Sensor **Letzte erkannte Meldung** (Diagnose). Damit siehst du, ob eine Meldung der App wirklich angekommen ist.
 - **Neu:** Nach einem Handywechsel kannst du den Sensor über **Neu konfigurieren** tauschen, ohne alles neu einzurichten.

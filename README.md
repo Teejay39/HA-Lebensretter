@@ -80,19 +80,19 @@ Musik pausieren, das Licht auf dem Weg nach draußen einschalten, deine Familie 
 | Alarm | An, solange ein Einsatz läuft. Attribute `probealarm`, `endet_um`, `unterwegs` |
 | Status | `ruhe`, `alarmiert`, `vor_ort` |
 | Einsatz (Ereignis) | `alarm`, `probealarm`, `einsatzstelle`, `beendet` (mit `grund`: `heimkehr`, `manuell`, `zeitablauf`, `nicht_angenommen`) |
-| Letzter Alarm, Anzahl Alarme | Ohne Probealarme |
+| Letzter Alarm, Anzahl Alarme | Gesetzt, wenn ein Einsatz endet. Ohne Probealarme und nicht angenommene Einsätze |
 | Letzte erkannte Meldung | Diagnose: wann zuletzt eine Alarm- oder Einsatzstellen-Meldung ankam, Attribut `art` |
 | Taste: Probealarm ankündigen | Der nächste Alarm innerhalb von 5 Minuten zählt als Probealarm |
 | Taste: Test auslösen | Simuliert einen Probealarm ohne die App |
 | Taste: Einsatz beenden | Beendet den Einsatz sofort |
-| Taste: Nicht angenommen | Bricht ab: kein Logbucheintrag, keine Heimkehr-Nachricht |
+| Taste: Nicht angenommen | Bricht ab: zählt nicht, kein Logbucheintrag, keine Heimkehr-Nachricht |
 
 ## Buttons und Karte
 
 > [!IMPORTANT]
 > Die Buttons wirken **nur in Home Assistant**. Annehmen oder ablehnen musst du den Alarm weiterhin **in der Lebensretter-App**.
 
-Wurden Angehörige über den Alarm informiert, erfahren sie bei *Nicht angenommen* auch, dass du doch nicht im Einsatz bist.
+Wurden Angehörige über den Alarm informiert, erfahren sie bei *Nicht angenommen* auch, dass du den Einsatz nicht angenommen hast.
 
 Die Karte ist nach dem Neustart verfügbar: **Dashboard bearbeiten → Karte hinzufügen → Lebensretter**. Ohne Einsatz ist sie für alle unsichtbar.
 
