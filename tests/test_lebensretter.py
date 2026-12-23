@@ -302,3 +302,30 @@ async def test_only_accepted_incidents_count(hass):
     await notify(hass, *ALARM, age=1)
     await press(hass, "button.lebensretter_end_incident")
     assert get(hass, count) == "1" and get(hass, last) != "unknown"
+
+
+async def test_reminder_after_15_minutes(hass, freezer):
+    own = async_mock_service(hass, "notify", "mobile_app_me")
+    await setup(hass, {"notify_self": "mobile_app_me"})
+
+    async def wait(seconds):
+        freezer.tick(timedelta(seconds=seconds))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+
+    def reminders():
+        return [c for c in own if c.data["data"].get("channel") == "Lebensretter Erinnerung"]
+
+    await notify(hass, *ALARM)
+    await wait(14 * 60)
+    assert not reminders()
+    await wait(61)
+    assert len(reminders()) == 1
+    assert [a["title"] for a in reminders()[0].data["data"]["actions"]] == ["Nicht angenommen", "Einsatz beenden"]
+    await wait(15 * 60)
+    assert len(reminders()) == 1  # nur einmal
+    await press(hass, "button.lebensretter_end_incident")
+    await notify(hass, *ALARM, age=1)
+    await press(hass, "button.lebensretter_not_accepted")
+    await wait(16 * 60)
+    assert len(reminders()) == 1  # nach Reaktion keine Erinnerung

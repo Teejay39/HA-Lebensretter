@@ -26,6 +26,8 @@ CARD_URL = "/lebensretter_static/lebensretter-card.js"
 LOADER_URL = "/api/lebensretter/card.js"
 
 DEFAULT_DURATION = 60
+# Erinnerung an die alarmierte Person. Bewusst spät: vorher wird das Handy zum Navigieren gebraucht.
+REMINDER_MINUTES = 15
 PROBE_WINDOW_SECONDS = 300
 MAX_AGE_SECONDS = 300
 # Kürzere Abwesenheit gilt nicht als Einsatz (GPS-Sprung).
@@ -62,4 +64,5 @@ MSG_PROBE = "Probealarm: nur ein Test, kein echter Einsatz."
 MSG_RETURN = "{name} ist wieder zu Hause."
 MSG_DISMISSED = "{name} hat den Einsatz nicht angenommen."
 MSG_SELF = "Die Buttons gelten nur für dein Zuhause. Annehmen oder ablehnen musst du in der Lebensretter-App."
+MSG_REMINDER = "Läuft der Einsatz noch? Falls du ihn nicht angenommen hast oder er vorbei ist, tippe unten."
 CALENDAR_SUMMARY = "Lebensretter-Einsatz"

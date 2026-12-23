@@ -53,11 +53,13 @@ from .const import (
     MSG_ALARM,
     MSG_DISMISSED,
     MSG_PROBE,
+    MSG_REMINDER,
     MSG_RETURN,
     MSG_SELF,
     MSG_TITLE,
     ON_SCENE_TITLE,
     PROBE_WINDOW_SECONDS,
+    REMINDER_MINUTES,
     SOURCE_CHECK_INTERVAL,
     SOURCE_GRACE_SECONDS,
     STATUS_ALARM,
@@ -87,6 +89,8 @@ class LebensretterManager:
         self.last_seen_kind: str | None = None
         self._cancel_source_check: CALLBACK_TYPE | None = None
         self._probe_until: datetime | None = None
+        self._reminded = False
+        self._cancel_reminder: CALLBACK_TYPE | None = None
         self._app: str | None = None
         self._last_key: str | None = None
         self._cancel_end: CALLBACK_TYPE | None = None
@@ -107,9 +111,11 @@ class LebensretterManager:
         self._app = data.get("app")
         self.last_seen = _parse(data.get("last_seen"))
         self.last_seen_kind = data.get("last_seen_kind")
+        self._reminded = data.get("reminded", False)
         if self.status != STATUS_IDLE:
             # Eine abgelaufene Zeit löst sofort aus, so landet der Einsatz noch im Kalender.
             self._schedule_end(self.ends_at or dt_util.utcnow())
+            self._schedule_reminder()
         self.entry.async_on_unload(
             async_track_state_change_event(
                 self.hass, [self.entry.data[CONF_SOURCE]], self._handle_notification
@@ -123,6 +129,7 @@ class LebensretterManager:
             self.hass.bus.async_listen("mobile_app_notification_action", self._handle_action)
         )
         self.entry.async_on_unload(self._cancel_timer)
+        self.entry.async_on_unload(self._cancel_reminder_timer)
         # Fehlt der Quellsensor, soll das nicht erst beim Alarm auffallen.
         self.entry.async_on_unload(async_at_started(self.hass, self._check_source))
         self.entry.async_on_unload(
@@ -280,6 +287,8 @@ class LebensretterManager:
         if self.entry.options.get(CONF_NOTIFY_ALARM, False):
             self._notify(MSG_PROBE if probe else MSG_ALARM.format(name=self.name))
         self._notify_self()
+        self._reminded = False
+        self._schedule_reminder()
         self._publish(EVENT_PROBE if probe else EVENT_ALARM)
 
     @callback
@@ -347,11 +356,43 @@ class LebensretterManager:
         self.started_at = self.left_at = None
         self.away_at_alarm = False
         self.end_reason = reason
+        self._cancel_reminder_timer()
         self._send_self("clear_notification", {})
+        self._send_self("clear_notification", {}, tag="erinnerung")
         self._publish(EVENT_END)
 
     @callback
     def _notify_self(self) -> None:
+        # Leiser Kanal, damit nichts den Alarm der App überdeckt.
+        self._send_buttons(MSG_SELF, "Lebensretter Buttons", "low")
+
+    @callback
+    def _schedule_reminder(self) -> None:
+        self._cancel_reminder_timer()
+        if self._reminded or not self.started_at:
+            return
+        self._cancel_reminder = async_track_point_in_utc_time(
+            self.hass, self._handle_reminder, self.started_at + timedelta(minutes=REMINDER_MINUTES)
+        )
+
+    @callback
+    def _handle_reminder(self, _now: datetime) -> None:
+        self._cancel_reminder = None
+        if self.status == STATUS_IDLE:
+            return
+        self._reminded = True
+        self._send_self("clear_notification", {})
+        self._send_buttons(MSG_REMINDER, "Lebensretter Erinnerung", "default", tag="erinnerung")
+        self._publish(None)
+
+    @callback
+    def _cancel_reminder_timer(self) -> None:
+        if self._cancel_reminder:
+            self._cancel_reminder()
+            self._cancel_reminder = None
+
+    @callback
+    def _send_buttons(self, message: str, channel: str, importance: str, tag: str = "") -> None:
         actions = []
         if self._app and not self.probe:
             actions.append({"action": "URI", "title": "App öffnen", "uri": f"app://{self._app}"})
@@ -359,17 +400,17 @@ class LebensretterManager:
             {"action": f"{ACTION_DISMISS}_{self.entry.entry_id}", "title": "Nicht angenommen"},
             {"action": f"{ACTION_END}_{self.entry.entry_id}", "title": "Einsatz beenden"},
         ]
-        # Leiser Kanal, damit nichts den Alarm der App überdeckt.
-        data = {"channel": "Lebensretter Buttons", "importance": "low", "sticky": "true", "actions": actions}
+        data = {"channel": channel, "importance": importance, "sticky": "true", "actions": actions}
         if self._app and not self.probe:
             data["clickAction"] = f"app://{self._app}"
-        self._send_self(MSG_SELF, data, f"{MSG_TITLE} Probealarm" if self.probe else MSG_TITLE)
+        self._send_self(message, data, f"{MSG_TITLE} Probealarm" if self.probe else MSG_TITLE, tag)
 
     @callback
-    def _send_self(self, message: str, data: dict[str, Any], title: str | None = None) -> None:
+    def _send_self(self, message: str, data: dict[str, Any], title: str | None = None, tag: str = "") -> None:
         if not (service := self.entry.options.get(CONF_NOTIFY_SELF)):
             return
-        payload: dict[str, Any] = {"message": message, "data": {"tag": f"{DOMAIN}_{self.entry.entry_id}", **data}}
+        full_tag = "_".join(filter(None, (DOMAIN, self.entry.entry_id, tag)))
+        payload: dict[str, Any] = {"message": message, "data": {"tag": full_tag, **data}}
         if title:
             payload["title"] = title
         self._call("notify", service.removeprefix("notify."), payload)
@@ -444,6 +485,7 @@ class LebensretterManager:
             "app": self._app,
             "last_seen": self.last_seen.isoformat() if self.last_seen else None,
             "last_seen_kind": self.last_seen_kind,
+            "reminded": self._reminded,
         }
 
 

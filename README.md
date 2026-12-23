@@ -25,6 +25,7 @@ Musik pausieren, das Licht auf dem Weg nach draußen einschalten, deine Familie 
 - Nur der echte Alarm zählt: News und andere Meldungen der App werden ignoriert
 - **Erkennt deine Heimkehr:** Wähle deine `person`, und der Einsatz endet, wenn du zurück bist
 - **Benachrichtigung mit Buttons** auf deinem Handy: *Nicht angenommen*, *Einsatz beenden*, *App öffnen*
+- **Erinnerung nach 15 Minuten**, falls der Einsatz dann noch läuft
 - **Dashboard-Karte**, die rot pulsiert, solange ein Einsatz läuft
 - **Nachrichten an Angehörige:** „wieder zu Hause“ (standardmäßig an) und auf Wunsch „wurde alarmiert“
 - **Einsatzlogbuch** in einem beliebigen Home-Assistant-Kalender: nur Zeiten, kein Ort, keine Patientendaten
@@ -93,6 +94,8 @@ Musik pausieren, das Licht auf dem Weg nach draußen einschalten, deine Familie 
 > Die Buttons wirken **nur in Home Assistant**. Annehmen oder ablehnen musst du den Alarm weiterhin **in der Lebensretter-App**.
 
 Wurden Angehörige über den Alarm informiert, erfahren sie bei *Nicht angenommen* auch, dass du den Einsatz nicht angenommen hast.
+
+Läuft der Einsatz 15 Minuten nach dem Alarm noch, kommt einmal eine Erinnerung mit denselben Buttons (nur wenn **Mein Handy** eingestellt ist). Ohne Reaktion zählt der Einsatz.
 
 Die Karte ist nach dem Neustart verfügbar: **Dashboard bearbeiten → Karte hinzufügen → Lebensretter**. Ohne Einsatz ist sie für alle unsichtbar.
 
