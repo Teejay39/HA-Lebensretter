@@ -2,7 +2,7 @@
 // Kommt aus der Adresse, unter der die Karte geladen wurde (?v=<Version>-<Hash>), damit erkennt die Karte, dass der
 // Browser eine alte Version geladen hat. Der Notfallwert muss zu FRONTEND_VERSION in const.py passen (ein Test prüft das).
 const CARD_VERSION = (() => {
-  try { return new URL(import.meta.url).searchParams.get("v").split("-")[0]; } catch (e) { return "0.4.0"; }
+  try { return new URL(import.meta.url).searchParams.get("v").split("-")[0]; } catch (e) { return "0.4.1"; }
 })();
 
 // Nach einem Update behält eine offene Seite (etwa ein Wandtablet) die alte Karte. Nach jeder (Wieder-)Verbindung
@@ -47,14 +47,17 @@ const reloadWhenIdle = (version) => {
   try { sessionStorage.setItem(RELOAD_KEY, version); } catch (e) { return; }
   location.reload();
 };
-// Startet Home Assistant noch, kennt es den Befehl noch nicht: dann etwas später noch einmal fragen.
-const checkVersion = async (connection, tries = 60) => {
+// Startet Home Assistant noch, kennt es den Befehl noch nicht: dann alle 5 s noch einmal fragen, bis es klappt.
+let versionAttempt = 0;
+const checkVersion = async (connection) => {
   clearTimeout(versionTimer);
+  const current = ++versionAttempt;
   try {
     const { version } = await connection.sendMessagePromise({ type: "lebensretter/version" });
     if (isNewer(version, CARD_VERSION)) reloadWhenIdle(version);
   } catch (e) {
-    if (tries > 0) versionTimer = setTimeout(() => checkVersion(connection, tries - 1), 5000);
+    // Nur die neueste Anfrage fragt weiter, sonst liefen nach mehreren Verbindungen mehrere Ketten nebeneinander.
+    if (current === versionAttempt) versionTimer = setTimeout(() => checkVersion(connection), 5000);
   }
 };
 const watchVersion = (connection) => {
@@ -206,9 +209,15 @@ class LebensretterCard extends HTMLElement {
   }
 }
 
-// Ist die Karte zusätzlich von Hand eingebunden, darf sie nicht zweimal registriert werden.
-if (!customElements.get("lebensretter-card")) {
+// Erst anmelden, wenn die Oberfläche von Home Assistant steht: Sie ersetzt beim Start window.customElements durch ein
+// eigenes Verzeichnis. War diese Datei schneller, ging die Anmeldung verloren und das Dashboard zeigte "Konfigurationsfehler".
+const register = () => {
+  // Ist die Karte zusätzlich von Hand eingebunden, darf sie nicht zweimal registriert werden.
+  if (customElements.get("lebensretter-card")) return;
   customElements.define("lebensretter-card", LebensretterCard);
   window.customCards = window.customCards || [];
   window.customCards.push({ type: "lebensretter-card", name: "Lebensretter", description: "Pulsiert rot, solange ein Einsatz läuft" });
-}
+};
+// Ohne <home-assistant> (z. B. Cast) gibt es nichts abzuwarten.
+if (document.querySelector("home-assistant")) customElements.whenDefined("home-assistant").then(register);
+else register();

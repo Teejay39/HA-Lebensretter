@@ -2,6 +2,7 @@ import json
 import re
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import unquote
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -235,7 +236,9 @@ async def test_card_is_registered(hass, monkeypatch):
     path = hass.http.async_register_static_paths.call_args[0][0][0]
     assert path.url_path == CARD_URL and path.path.endswith("lebensretter-card.js")
     # In der (zwischengespeicherten) Startseite steht nur die feste Adresse, nie eine Version
-    assert add.call_args[0][1] == LOADER_URL
+    loader = unquote(add.call_args[0][1])
+    assert loader.startswith("data:text/javascript,") and LOADER_URL in loader and FRONTEND_VERSION not in loader
+    assert "setTimeout(load, 5000" in loader
     command.assert_called_once_with(hass, integration.ws_version)
     view = hass.http.register_view.call_args[0][0]
     response = await view.get(None)
