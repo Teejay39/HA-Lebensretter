@@ -2,33 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Set up Lebensretter",
-        "description": "Pick your phone's 'Last notification' sensor.",
-        "data": {
-          "source_entity": "Notification sensor"
-        }
-      },
-      "settings": {
-        "title": "Settings",
-        "description": "All optional, can be changed later.",
-        "data": {
-          "notify_self": "My phone (notification with buttons)",
-          "person": "Person (to detect the return home)",
-          "person_name": "Name used in messages",
-          "notify_services": "Phones of relatives to notify",
-          "notify_on_alarm": "Message on alarm",
-          "notify_on_return": "Message on return home",
-          "calendar": "Calendar for the incident log",
-          "duration_minutes": "End incident automatically after",
-          "package": "App package name (optional)"
-        },
-        "data_description": {
-          "package": "Can stay empty. Only notifications of this Android app count (its internal ID, see the attribute “package” of the notification sensor).",
-          "notify_self": "Gets a silent notification with buttons for your home when you are alerted."
-        }
-      },
-      "reconfigure": {
-        "title": "Change sensor",
+        "title": "Alarm detection",
         "description": "Pick your phone's 'Last notification' sensor.",
         "data": {
           "source_entity": "Notification sensor"
@@ -36,29 +10,68 @@
       }
     },
     "abort": {
-      "already_configured": "This sensor is already set up.",
-      "reconfigure_successful": "The sensor has been changed."
+      "already_configured": "This sensor is already set up."
+    },
+    "create_entry": {
+      "default": "Lebensretter is set up. Now add the “Lebensretter” card to your dashboard. You find everything else under “Configure”."
     }
   },
   "options": {
     "step": {
       "init": {
+        "title": "Lebensretter",
+        "menu_options": {
+          "general": "General",
+          "notifications": "Notifications",
+          "detection": "Alarm detection",
+          "incident": "Incident"
+        }
+      },
+      "general": {
+        "title": "General",
+        "data": {
+          "person": "Person (to detect the return home)",
+          "person_name": "Name used in messages"
+        },
+        "data_description": {
+          "person": "You choose from the people in Home Assistant.",
+          "person_name": "Empty = name of the person."
+        }
+      },
+      "notifications": {
+        "title": "Notifications",
         "data": {
           "notify_self": "My phone (notification with buttons)",
-          "person": "Person (to detect the return home)",
-          "person_name": "Name used in messages",
           "notify_services": "Phones of relatives to notify",
           "notify_on_alarm": "Message on alarm",
-          "notify_on_return": "Message on return home",
-          "calendar": "Calendar for the incident log",
-          "duration_minutes": "End incident automatically after",
+          "notify_on_return": "Message on return home"
+        },
+        "data_description": {
+          "notify_self": "Gets a silent notification with buttons for your home when you are alerted.",
+          "notify_services": "You can pick several."
+        }
+      },
+      "detection": {
+        "title": "Alarm detection",
+        "description": "Pick your phone's 'Last notification' sensor.",
+        "data": {
+          "source_entity": "Notification sensor",
           "package": "App package name (optional)"
         },
         "data_description": {
-          "package": "Can stay empty. Only notifications of this Android app count (its internal ID, see the attribute “package” of the notification sensor).",
-          "notify_self": "Gets a silent notification with buttons for your home when you are alerted."
+          "package": "Can stay empty. Only notifications of this Android app count (its internal ID, see the attribute “package” of the notification sensor)."
+        }
+      },
+      "incident": {
+        "title": "Incident",
+        "data": {
+          "duration_minutes": "End incident automatically after",
+          "calendar": "Calendar for the incident log"
         }
       }
+    },
+    "error": {
+      "already_configured": "This sensor is already set up."
     }
   },
   "entity": {
@@ -119,7 +132,7 @@
   "issues": {
     "source_missing": {
       "title": "Lebensretter receives no notifications",
-      "description": "The notification sensor `{sensor}` is missing, disabled or unavailable. An alarm would not be recognized.\n\nCheck the 'Last notification' sensor in the Companion App. If it has a new name, pick it under **Settings → Devices & services → Lebensretter → Reconfigure**."
+      "description": "The notification sensor `{sensor}` is missing, disabled or unavailable. An alarm would not be recognized.\n\nCheck the 'Last notification' sensor in the Companion App. If it has a new name, pick it under **Settings → Devices & services → Lebensretter → Configure → Alarm detection**."
     }
   }
 }

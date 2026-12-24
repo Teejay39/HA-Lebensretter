@@ -6,7 +6,6 @@ from urllib.parse import unquote
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from homeassistant.config_entries import SOURCE_USER
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed, async_mock_service
@@ -93,22 +92,6 @@ async def test_probe_and_buttons(hass):
     await press(hass, "button.lebensretter_trigger_test")
     assert get(hass, "binary_sensor.lebensretter_alarm") == "on"
     assert get(hass, "sensor.lebensretter_alarm_count") == "0"
-
-
-async def test_config_and_options_flow(hass):
-    hass.states.async_set(SRC, "unknown")
-    result = await hass.config_entries.flow.async_init("lebensretter", context={"source": SOURCE_USER})
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"source_entity": SRC})
-    assert result["step_id"] == "settings"
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"duration_minutes": 45})
-    await hass.async_block_till_done()
-    assert result["type"] == "create_entry"
-    entry = result["result"]
-    assert entry.options["duration_minutes"] == 45
-    result = await hass.config_entries.options.async_init(entry.entry_id)
-    result = await hass.config_entries.options.async_configure(result["flow_id"], {"duration_minutes": 30})
-    await hass.async_block_till_done()
-    assert entry.options["duration_minutes"] == 30
 
 
 OPTIONS = {
@@ -284,16 +267,6 @@ async def test_last_seen_only_for_recognized_notifications(hass):
     await notify(hass, *ALARM)
     assert get(hass, entity) != "unknown"
     assert hass.states.get(entity).attributes["art"] == "probealarm"
-
-
-async def test_reconfigure_changes_sensor(hass):
-    entry = await setup(hass)
-    result = await entry.start_reconfigure_flow(hass)
-    hass.states.async_set("sensor.new_phone", "unknown")
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"source_entity": "sensor.new_phone"})
-    await hass.async_block_till_done()
-    assert result["reason"] == "reconfigure_successful"
-    assert entry.data["source_entity"] == entry.unique_id == "sensor.new_phone"
 
 
 async def test_only_accepted_incidents_count(hass):

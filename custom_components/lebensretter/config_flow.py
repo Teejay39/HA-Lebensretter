@@ -7,7 +7,7 @@ from typing import Any
 import voluptuous as vol
 
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlowWithReload
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import callback
 from homeassistant.helpers import selector
 
 from .const import (
@@ -26,77 +26,25 @@ from .const import (
 )
 
 
-def _settings_schema(hass: HomeAssistant) -> vol.Schema:
-    phones = sorted(s for s in hass.services.async_services_for_domain("notify") if s.startswith("mobile_app_"))
-    return vol.Schema(
-        {
-            vol.Optional(CONF_PERSON): selector.EntitySelector(selector.EntitySelectorConfig(domain="person")),
-            vol.Optional(CONF_NAME): selector.TextSelector(),
-            vol.Optional(CONF_NOTIFY_SELF): selector.SelectSelector(
-                selector.SelectSelectorConfig(options=phones, custom_value=True)
-            ),
-            vol.Optional(CONF_NOTIFY, default=[]): selector.SelectSelector(
-                selector.SelectSelectorConfig(options=phones, multiple=True, custom_value=True)
-            ),
-            vol.Required(CONF_NOTIFY_ALARM, default=False): selector.BooleanSelector(),
-            vol.Required(CONF_NOTIFY_RETURN, default=True): selector.BooleanSelector(),
-            vol.Optional(CONF_CALENDAR): selector.EntitySelector(selector.EntitySelectorConfig(domain="calendar")),
-            vol.Required(CONF_DURATION, default=DEFAULT_DURATION): selector.NumberSelector(
-                selector.NumberSelectorConfig(
-                    min=5, max=240, step=5, unit_of_measurement="min", mode=selector.NumberSelectorMode.BOX
-                )
-            ),
-            vol.Optional(CONF_PACKAGE): selector.TextSelector(),
-        }
-    )
-
-
-def _source_schema() -> vol.Schema:
-    return vol.Schema(
-        {
-            vol.Required(CONF_SOURCE): selector.EntitySelector(
-                selector.EntitySelectorConfig(domain="sensor", integration="mobile_app")
-            )
-        }
-    )
-
-
-def _clean(user_input: dict[str, Any]) -> dict[str, Any]:
-    return {**user_input, CONF_DURATION: int(user_input[CONF_DURATION])}
+def _source_field(default: Any = vol.UNDEFINED) -> dict[vol.Marker, Any]:
+    return {
+        vol.Required(CONF_SOURCE, default=default): selector.EntitySelector(
+            selector.EntitySelectorConfig(domain="sensor", integration="mobile_app")
+        )
+    }
 
 
 class LebensretterConfigFlow(ConfigFlow, domain=DOMAIN):
+    """Fragt nur den Sensor ab. Alles andere ist freiwillig und steht unter „Konfigurieren“."""
+
     VERSION = 1
-    _source: str
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
             await self.async_set_unique_id(user_input[CONF_SOURCE])
             self._abort_if_unique_id_configured()
-            self._source = user_input[CONF_SOURCE]
-            return await self.async_step_settings()
-        return self.async_show_form(step_id="user", data_schema=_source_schema())
-
-    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Anderen Benachrichtigungssensor wählen, etwa nach einem Handywechsel."""
-        entry = self._get_reconfigure_entry()
-        if user_input is not None:
-            source = user_input[CONF_SOURCE]
-            other = await self.async_set_unique_id(source)
-            if other and other.entry_id != entry.entry_id:
-                return self.async_abort(reason="already_configured")
-            return self.async_update_reload_and_abort(entry, unique_id=source, data_updates={CONF_SOURCE: source})
-        return self.async_show_form(
-            step_id="reconfigure",
-            data_schema=self.add_suggested_values_to_schema(_source_schema(), entry.data),
-        )
-
-    async def async_step_settings(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        if user_input is not None:
-            return self.async_create_entry(
-                title="Lebensretter", data={CONF_SOURCE: self._source}, options=_clean(user_input)
-            )
-        return self.async_show_form(step_id="settings", data_schema=_settings_schema(self.hass))
+            return self.async_create_entry(title="Lebensretter", data=user_input)
+        return self.async_show_form(step_id="user", data_schema=vol.Schema(_source_field()))
 
     @staticmethod
     @callback
@@ -105,12 +53,89 @@ class LebensretterConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class LebensretterOptionsFlow(OptionsFlowWithReload):
+    """Menü mit Kategorien: erst Allgemein und Benachrichtigungen (wie bei allen Integrationen), dann das Eigene."""
+
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        if user_input is not None:
-            return self.async_create_entry(data=_clean(user_input))
-        return self.async_show_form(
-            step_id="init",
-            data_schema=self.add_suggested_values_to_schema(
-                _settings_schema(self.hass), self.config_entry.options
-            ),
+        return self.async_show_menu(
+            step_id="init", menu_options=["general", "notifications", "detection", "incident"]
         )
+
+    def _show(self, step_id: str, schema: vol.Schema, errors: dict[str, str] | None = None) -> ConfigFlowResult:
+        return self.async_show_form(
+            step_id=step_id,
+            data_schema=self.add_suggested_values_to_schema(schema, self.config_entry.options),
+            errors=errors,
+        )
+
+    def _merged(self, schema: vol.Schema, user_input: dict[str, Any]) -> dict[str, Any]:
+        """Nur die Werte dieser Kategorie ändern. Geleerte Felder schickt Home Assistant nicht mit, sie entfallen."""
+        others = {key: value for key, value in self.config_entry.options.items() if key not in schema.schema}
+        return {**others, **user_input}
+
+    async def async_step_general(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        schema = vol.Schema(
+            {
+                vol.Optional(CONF_PERSON): selector.EntitySelector(selector.EntitySelectorConfig(domain="person")),
+                vol.Optional(CONF_NAME): selector.TextSelector(),
+            }
+        )
+        if user_input is not None:
+            return self.async_create_entry(data=self._merged(schema, user_input))
+        return self._show("general", schema)
+
+    async def async_step_notifications(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        services = self.hass.services.async_services_for_domain("notify")
+        phones = sorted(name for name in services if name.startswith("mobile_app_"))
+        schema = vol.Schema(
+            {
+                vol.Optional(CONF_NOTIFY_SELF): selector.SelectSelector(
+                    selector.SelectSelectorConfig(options=phones, custom_value=True)
+                ),
+                vol.Optional(CONF_NOTIFY, default=[]): selector.SelectSelector(
+                    selector.SelectSelectorConfig(options=phones, multiple=True, custom_value=True)
+                ),
+                vol.Required(CONF_NOTIFY_ALARM, default=False): selector.BooleanSelector(),
+                vol.Required(CONF_NOTIFY_RETURN, default=True): selector.BooleanSelector(),
+            }
+        )
+        if user_input is not None:
+            return self.async_create_entry(data=self._merged(schema, user_input))
+        return self._show("notifications", schema)
+
+    async def async_step_detection(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        entry = self.config_entry
+        schema = vol.Schema(
+            {**_source_field(entry.data[CONF_SOURCE]), vol.Optional(CONF_PACKAGE): selector.TextSelector()}
+        )
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            source = user_input.pop(CONF_SOURCE)
+            options = self._merged(schema, user_input)
+            others = (e for e in self.hass.config_entries.async_entries(DOMAIN) if e.entry_id != entry.entry_id)
+            if any(other.data[CONF_SOURCE] == source for other in others):
+                errors[CONF_SOURCE] = "already_configured"
+            else:
+                if source != entry.data[CONF_SOURCE]:
+                    # Der Sensor steht nicht in den Optionen, deshalb lädt Home Assistant hier nicht von selbst neu.
+                    self.hass.config_entries.async_update_entry(
+                        entry, data={**entry.data, CONF_SOURCE: source}, options=options, unique_id=source
+                    )
+                    self.hass.config_entries.async_schedule_reload(entry.entry_id)
+                return self.async_create_entry(data=options)
+        return self._show("detection", schema, errors)
+
+    async def async_step_incident(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_DURATION, default=DEFAULT_DURATION): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=5, max=240, step=5, unit_of_measurement="min", mode=selector.NumberSelectorMode.BOX
+                    )
+                ),
+                vol.Optional(CONF_CALENDAR): selector.EntitySelector(selector.EntitySelectorConfig(domain="calendar")),
+            }
+        )
+        if user_input is not None:
+            changes = {**user_input, CONF_DURATION: int(user_input[CONF_DURATION])}
+            return self.async_create_entry(data=self._merged(schema, changes))
+        return self._show("incident", schema)

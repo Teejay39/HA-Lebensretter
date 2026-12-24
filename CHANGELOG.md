@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.5.0
+
+- **Geändert: neues Einstellungsmenü, in allen meinen Integrationen gleich.** Task Board, Garage, Valve Watch und Lebensretter haben jetzt denselben Aufbau. Wer eine kennt, kennt alle. Du findest es unter **Einstellungen → Geräte & Dienste → Lebensretter → Konfigurieren**.
+- **Geändert:** Das Menü beginnt immer mit **Allgemein** und **Benachrichtigungen**. Danach kommen die Kategorien, die nur Lebensretter hat: **Alarm-Erkennung** und **Einsatz**. Jede Kategorie wird für sich gespeichert.
+- **Geändert:** Auch die Einrichtung läuft überall nach demselben Muster: Sie fragt nur das Nötigste ab, alles andere kannst du später ändern. Alle vorhandenen Einstellungen bleiben erhalten.
+- **Geändert:** Den Benachrichtigungssensor wechselst du jetzt unter **Konfigurieren → Alarm-Erkennung**, etwa nach einem Handywechsel. Der Punkt **Neu konfigurieren** entfällt.
+
 ## 0.4.1
 
 - **Behoben:** Manchmal zeigte das Dashboard statt der Karte „Konfigurationsfehler“, bis du neu geladen hast. Die Karte wartet jetzt, bis die Oberfläche von Home Assistant bereit ist.
