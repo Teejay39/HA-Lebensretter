@@ -2,33 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Lebensretter einrichten",
-        "description": "Wähle den Sensor „Letzte Benachrichtigung“ deines Handys.",
-        "data": {
-          "source_entity": "Benachrichtigungssensor"
-        }
-      },
-      "settings": {
-        "title": "Einstellungen",
-        "description": "Alles optional und später änderbar.",
-        "data": {
-          "notify_self": "Mein Handy (Benachrichtigung mit Buttons)",
-          "person": "Person (für Heimkehr-Erkennung)",
-          "person_name": "Name in Nachrichten",
-          "notify_services": "Angehörige benachrichtigen",
-          "notify_on_alarm": "Nachricht beim Alarm",
-          "notify_on_return": "Nachricht bei Heimkehr",
-          "calendar": "Kalender für das Einsatzlogbuch",
-          "duration_minutes": "Einsatz endet automatisch nach",
-          "package": "App-Paketname (optional)"
-        },
-        "data_description": {
-          "package": "Kann leer bleiben. Damit zählen nur Benachrichtigungen dieser einen Android-App (interne Kennung, steht beim Benachrichtigungssensor im Attribut „package“).",
-          "notify_self": "Bekommt beim Alarm eine leise Benachrichtigung mit Buttons für dein Zuhause."
-        }
-      },
-      "reconfigure": {
-        "title": "Sensor wechseln",
+        "title": "Alarm-Erkennung",
         "description": "Wähle den Sensor „Letzte Benachrichtigung“ deines Handys.",
         "data": {
           "source_entity": "Benachrichtigungssensor"
@@ -36,29 +10,68 @@
       }
     },
     "abort": {
-      "already_configured": "Dieser Sensor ist bereits eingerichtet.",
-      "reconfigure_successful": "Der Sensor wurde gewechselt."
+      "already_configured": "Dieser Sensor ist bereits eingerichtet."
+    },
+    "create_entry": {
+      "default": "Lebensretter ist eingerichtet. Füge jetzt die Karte „Lebensretter“ zu deinem Dashboard hinzu. Alles Weitere findest du unter „Konfigurieren“."
     }
   },
   "options": {
     "step": {
       "init": {
+        "title": "Lebensretter",
+        "menu_options": {
+          "general": "Allgemein",
+          "notifications": "Benachrichtigungen",
+          "detection": "Alarm-Erkennung",
+          "incident": "Einsatz"
+        }
+      },
+      "general": {
+        "title": "Allgemein",
+        "data": {
+          "person": "Person (für Heimkehr-Erkennung)",
+          "person_name": "Name in Nachrichten"
+        },
+        "data_description": {
+          "person": "Zur Auswahl stehen die Personen aus Home Assistant.",
+          "person_name": "Leer = Name der Person."
+        }
+      },
+      "notifications": {
+        "title": "Benachrichtigungen",
         "data": {
           "notify_self": "Mein Handy (Benachrichtigung mit Buttons)",
-          "person": "Person (für Heimkehr-Erkennung)",
-          "person_name": "Name in Nachrichten",
           "notify_services": "Angehörige benachrichtigen",
           "notify_on_alarm": "Nachricht beim Alarm",
-          "notify_on_return": "Nachricht bei Heimkehr",
-          "calendar": "Kalender für das Einsatzlogbuch",
-          "duration_minutes": "Einsatz endet automatisch nach",
+          "notify_on_return": "Nachricht bei Heimkehr"
+        },
+        "data_description": {
+          "notify_self": "Bekommt beim Alarm eine leise Benachrichtigung mit Buttons für dein Zuhause.",
+          "notify_services": "Mehrere möglich."
+        }
+      },
+      "detection": {
+        "title": "Alarm-Erkennung",
+        "description": "Wähle den Sensor „Letzte Benachrichtigung“ deines Handys.",
+        "data": {
+          "source_entity": "Benachrichtigungssensor",
           "package": "App-Paketname (optional)"
         },
         "data_description": {
-          "package": "Kann leer bleiben. Damit zählen nur Benachrichtigungen dieser einen Android-App (interne Kennung, steht beim Benachrichtigungssensor im Attribut „package“).",
-          "notify_self": "Bekommt beim Alarm eine leise Benachrichtigung mit Buttons für dein Zuhause."
+          "package": "Kann leer bleiben. Damit zählen nur Benachrichtigungen dieser einen Android-App (interne Kennung, steht beim Benachrichtigungssensor im Attribut „package“)."
+        }
+      },
+      "incident": {
+        "title": "Einsatz",
+        "data": {
+          "duration_minutes": "Einsatz endet automatisch nach",
+          "calendar": "Kalender für das Einsatzlogbuch"
         }
       }
+    },
+    "error": {
+      "already_configured": "Dieser Sensor ist bereits eingerichtet."
     }
   },
   "entity": {
@@ -119,7 +132,7 @@
   "issues": {
     "source_missing": {
       "title": "Lebensretter bekommt keine Meldungen",
-      "description": "Der Benachrichtigungssensor `{sensor}` fehlt, ist deaktiviert oder nicht verfügbar. Ein Alarm würde nicht erkannt.\n\nPrüfe in der Companion App den Sensor „Letzte Benachrichtigung“. Heißt er jetzt anders, wähle ihn unter **Einstellungen → Geräte & Dienste → Lebensretter → Neu konfigurieren**."
+      "description": "Der Benachrichtigungssensor `{sensor}` fehlt, ist deaktiviert oder nicht verfügbar. Ein Alarm würde nicht erkannt.\n\nPrüfe in der Companion App den Sensor „Letzte Benachrichtigung“. Heißt er jetzt anders, wähle ihn unter **Einstellungen → Geräte & Dienste → Lebensretter → Konfigurieren → Alarm-Erkennung**."
     }
   }
 }

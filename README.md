@@ -49,7 +49,7 @@ Du brauchst ein **Android**-Handy mit der Home Assistant Companion App (iOS biet
 
 1. In der Companion App: **Einstellungen → Companion App → Sensoren verwalten → Letzte Benachrichtigung**. Aktivieren und die Zulassungsliste auf die Lebensretter-App setzen.
 2. **Einstellungen → Geräte & Dienste → Integration hinzufügen → Lebensretter**
-3. Den Benachrichtigungssensor wählen, danach die optionalen Einstellungen.
+3. Den Benachrichtigungssensor wählen. Alles Weitere ist optional und steht unter [Einstellungen](#einstellungen).
 4. Dashboard bearbeiten → **Karte hinzufügen → Lebensretter**
 
 ## Design
@@ -102,19 +102,37 @@ Nur sichtbar, wenn `show_idle` eingeschaltet ist.
 
 ## Einstellungen
 
-**Einstellungen → Geräte & Dienste → Lebensretter → Konfigurieren**
+**Einstellungen → Geräte & Dienste → Lebensretter → Konfigurieren** öffnet ein Menü mit vier Kategorien:
+
+### Allgemein
 
 | Einstellung | Standard | Bedeutung |
 | --- | --- | --- |
 | Person (für Heimkehr-Erkennung) | keine | Erkennt, wann du wieder zu Hause bist |
-| Mein Handy (Benachrichtigung mit Buttons) | keines | Leise Benachrichtigung an dich beim Alarm |
 | Name in Nachrichten | Name der Person | Zum Beispiel dein Vorname |
-| Angehörige benachrichtigen | keine | `notify.mobile_app_*`-Aktionen |
+
+### Benachrichtigungen
+
+| Einstellung | Standard | Bedeutung |
+| --- | --- | --- |
+| Mein Handy (Benachrichtigung mit Buttons) | keines | Leise Benachrichtigung an dich beim Alarm |
+| Angehörige benachrichtigen | keine | Handys deiner Angehörigen (`notify.mobile_app_*`), mehrere möglich |
 | Nachricht beim Alarm | aus | Informiert sie, wenn du alarmiert wirst |
 | Nachricht bei Heimkehr | an | Informiert sie, wenn du zurück bist |
-| Kalender für das Einsatzlogbuch | keiner | Ein Eintrag pro echtem Alarm |
-| Einsatz endet automatisch nach | 60 min | |
+
+### Alarm-Erkennung
+
+| Einstellung | Standard | Bedeutung |
+| --- | --- | --- |
+| Benachrichtigungssensor | aus der Einrichtung | Sensor „Letzte Benachrichtigung“ deines Handys, zum Beispiel nach einem Handywechsel ändern |
 | App-Paketname (optional) | leer | Kann leer bleiben. Sonst zählen nur Benachrichtigungen der Android-App mit dieser internen Kennung |
+
+### Einsatz
+
+| Einstellung | Standard | Bedeutung |
+| --- | --- | --- |
+| Einsatz endet automatisch nach | 60 min | Bist du dann noch unterwegs, spätestens nach 4 Stunden |
+| Kalender für das Einsatzlogbuch | keiner | Ein Eintrag pro echtem Alarm |
 
 ## Mehr
 
