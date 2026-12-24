@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.5.1
+
+- **Neu: zurück ins Menü.** Nach **OK** in einer Kategorie kommst du wieder ins Einstellungsmenü und kannst gleich die nächste öffnen, ohne den Dialog neu zu öffnen. Jede Kategorie ist sofort gespeichert. **Fertig** schließt den Dialog.
+
 ## 0.5.0
 
 - **Geändert: neues Einstellungsmenü, in allen meinen Integrationen gleich.** Task Board, Garage, Valve Watch und Lebensretter haben jetzt denselben Aufbau. Wer eine kennt, kennt alle. Du findest es unter **Einstellungen → Geräte & Dienste → Lebensretter → Konfigurieren**.

@@ -102,7 +102,7 @@ Nur sichtbar, wenn `show_idle` eingeschaltet ist.
 
 ## Einstellungen
 
-**Einstellungen → Geräte & Dienste → Lebensretter → Konfigurieren** öffnet ein Menü mit vier Kategorien:
+**Einstellungen → Geräte & Dienste → Lebensretter → Konfigurieren** öffnet ein Menü mit vier Kategorien. **OK** speichert eine Kategorie und bringt dich zurück ins Menü, **Fertig** schließt es.
 
 ### Allgemein
 
