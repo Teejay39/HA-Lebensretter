@@ -4,13 +4,15 @@ import json
 from pathlib import Path
 
 import pytest
+from homeassistant.config_entries import ConfigEntryState
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 import custom_components.lebensretter as integration
 from custom_components.lebensretter.const import DOMAIN
 
 SRC, NEW = "sensor.phone_last_notification", "sensor.new_phone"
-MENU = ["general", "notifications", "detection", "incident"]
+CATEGORIES = ["general", "notifications", "detection", "incident"]
+MENU = [*CATEGORIES, "finish"]
 OPTIONS = {
     "person": "person.alex",
     "person_name": "Alex",
@@ -80,12 +82,12 @@ async def test_setup_only_asks_for_the_sensor(hass):
     assert result["reason"] == "already_configured"
 
 
-@pytest.mark.parametrize("step", MENU)
+@pytest.mark.parametrize("step", CATEGORIES)
 async def test_saving_unchanged_keeps_every_setting(hass, entry, step):
     """Auch bestehende Installationen: jede Kategorie zeigt die gespeicherten Werte und verliert keine anderen."""
     result = await open_step(hass, entry, step)
     result = await save(hass, result, shown(result))
-    assert result["type"] == "create_entry"
+    assert result["type"] == "menu"
     assert dict(entry.options) == OPTIONS
     assert dict(entry.data) == {"source_entity": SRC}
 
@@ -132,5 +134,34 @@ async def test_every_field_has_a_text(hass, entry, file):
     texts = json.loads((Path(integration.__file__).parent / file).read_text(encoding="utf-8"))["options"]
     assert list(texts["step"]["init"]["menu_options"]) == MENU
     assert "already_configured" in texts["error"]
-    for step in MENU:
+    for step in CATEGORIES:
         assert set(shown(await open_step(hass, entry, step))) == set(texts["step"][step]["data"])
+
+
+async def test_several_categories_in_one_dialog(hass, entry):
+    """Nach jeder Kategorie zurück ins Menü. Ein laufender Einsatz übersteht das Neuladen dabei."""
+    alarm = "binary_sensor.lebensretter_alarm"
+    await hass.services.async_call("button", "press", {"entity_id": "button.lebensretter_trigger_test"}, blocking=True)
+    await hass.async_block_till_done()
+    before = hass.states.get(alarm)
+    assert before.state == "on"
+    manager = entry.runtime_data
+
+    result = await save(hass, await open_step(hass, entry, "general"), {"person_name": "Lex"})
+    assert result["type"] == "menu" and result["menu_options"] == MENU
+    expected = {key: value for key, value in OPTIONS.items() if key != "person"} | {"person_name": "Lex"}
+    # Schon gespeichert und übernommen, auch wenn der Dialog jetzt mit dem X geschlossen wird
+    assert dict(entry.options) == expected
+    assert entry.state is ConfigEntryState.LOADED and entry.runtime_data is not manager
+    after = hass.states.get(alarm)
+    assert after.state == "on" and after.attributes["seit"] == before.attributes["seit"]
+
+    await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "incident"})
+    result = await save(hass, result, {"duration_minutes": 30})
+    assert result["type"] == "menu"
+    result = await save(hass, result, {"next_step_id": "finish"})
+    assert result["type"] == "create_entry"
+    del expected["calendar"]
+    assert dict(entry.options) == {**expected, "duration_minutes": 30}
+    assert entry.state is ConfigEntryState.LOADED
+    assert hass.states.get(alarm).state == "on"

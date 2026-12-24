@@ -20,11 +20,13 @@
     "step": {
       "init": {
         "title": "Lebensretter",
+        "description": "“OK” saves a category right away and brings you back here.",
         "menu_options": {
           "general": "General",
           "notifications": "Notifications",
           "detection": "Alarm detection",
-          "incident": "Incident"
+          "incident": "Incident",
+          "finish": "Done"
         }
       },
       "general": {

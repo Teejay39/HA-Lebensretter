@@ -6,7 +6,7 @@ from typing import Any
 
 import voluptuous as vol
 
-from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlowWithReload
+from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.core import callback
 from homeassistant.helpers import selector
 
@@ -52,12 +52,12 @@ class LebensretterConfigFlow(ConfigFlow, domain=DOMAIN):
         return LebensretterOptionsFlow()
 
 
-class LebensretterOptionsFlow(OptionsFlowWithReload):
+class LebensretterOptionsFlow(OptionsFlow):
     """Menü mit Kategorien: erst Allgemein und Benachrichtigungen (wie bei allen Integrationen), dann das Eigene."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return self.async_show_menu(
-            step_id="init", menu_options=["general", "notifications", "detection", "incident"]
+            step_id="init", menu_options=["general", "notifications", "detection", "incident", "finish"]
         )
 
     def _show(self, step_id: str, schema: vol.Schema, errors: dict[str, str] | None = None) -> ConfigFlowResult:
@@ -67,10 +67,18 @@ class LebensretterOptionsFlow(OptionsFlowWithReload):
             errors=errors,
         )
 
-    def _merged(self, schema: vol.Schema, user_input: dict[str, Any]) -> dict[str, Any]:
-        """Nur die Werte dieser Kategorie ändern. Geleerte Felder schickt Home Assistant nicht mit, sie entfallen."""
+    async def _save(self, schema: vol.Schema, user_input: dict[str, Any], **changes: Any) -> ConfigFlowResult:
+        """Sofort speichern und zurück ins Menü. Das Neuladen übernimmt der Update-Listener in __init__.py.
+
+        Nur die Werte dieser Kategorie ändern sich. Geleerte Felder schickt Home Assistant nicht mit, sie entfallen.
+        """
         others = {key: value for key, value in self.config_entry.options.items() if key not in schema.schema}
-        return {**others, **user_input}
+        self.hass.config_entries.async_update_entry(self.config_entry, options={**others, **user_input}, **changes)
+        return await self.async_step_init()
+
+    async def async_step_finish(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Dialog schließen. Gespeichert ist schon alles, auch wenn man ihn stattdessen mit dem X schließt."""
+        return self.async_create_entry(data=dict(self.config_entry.options))
 
     async def async_step_general(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         schema = vol.Schema(
@@ -80,7 +88,7 @@ class LebensretterOptionsFlow(OptionsFlowWithReload):
             }
         )
         if user_input is not None:
-            return self.async_create_entry(data=self._merged(schema, user_input))
+            return await self._save(schema, user_input)
         return self._show("general", schema)
 
     async def async_step_notifications(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -99,7 +107,7 @@ class LebensretterOptionsFlow(OptionsFlowWithReload):
             }
         )
         if user_input is not None:
-            return self.async_create_entry(data=self._merged(schema, user_input))
+            return await self._save(schema, user_input)
         return self._show("notifications", schema)
 
     async def async_step_detection(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -110,18 +118,12 @@ class LebensretterOptionsFlow(OptionsFlowWithReload):
         errors: dict[str, str] = {}
         if user_input is not None:
             source = user_input.pop(CONF_SOURCE)
-            options = self._merged(schema, user_input)
             others = (e for e in self.hass.config_entries.async_entries(DOMAIN) if e.entry_id != entry.entry_id)
             if any(other.data[CONF_SOURCE] == source for other in others):
                 errors[CONF_SOURCE] = "already_configured"
             else:
-                if source != entry.data[CONF_SOURCE]:
-                    # Der Sensor steht nicht in den Optionen, deshalb lädt Home Assistant hier nicht von selbst neu.
-                    self.hass.config_entries.async_update_entry(
-                        entry, data={**entry.data, CONF_SOURCE: source}, options=options, unique_id=source
-                    )
-                    self.hass.config_entries.async_schedule_reload(entry.entry_id)
-                return self.async_create_entry(data=options)
+                data = {**entry.data, CONF_SOURCE: source}
+                return await self._save(schema, user_input, data=data, unique_id=source)
         return self._show("detection", schema, errors)
 
     async def async_step_incident(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -137,5 +139,5 @@ class LebensretterOptionsFlow(OptionsFlowWithReload):
         )
         if user_input is not None:
             changes = {**user_input, CONF_DURATION: int(user_input[CONF_DURATION])}
-            return self.async_create_entry(data=self._merged(schema, changes))
+            return await self._save(schema, changes)
         return self._show("incident", schema)
