@@ -14,7 +14,7 @@ Die Version wird **immer an allen diesen Stellen gemeinsam** erhöht:
 
 1. `custom_components/lebensretter/manifest.json` (`version`)
 2. `custom_components/lebensretter/const.py` (`FRONTEND_VERSION`)
-3. `custom_components/lebensretter/frontend/lebensretter-card.js` (Notfallwert in `CARD_VERSION`)
+3. `custom_components/lebensretter/frontend/lebensretter-card.js` (`FALLBACK_VERSION`)
 4. neuer Abschnitt oben in `CHANGELOG.md`
 
 Ein Test schlägt fehl, wenn die ersten drei nicht übereinstimmen.

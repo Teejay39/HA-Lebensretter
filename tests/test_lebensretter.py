@@ -11,6 +11,7 @@ from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed, async_mock_service
 
 import custom_components.lebensretter as integration
+from custom_components.lebensretter import const, manager
 from custom_components.lebensretter.const import CARD_URL, DOMAIN, FRONTEND_VERSION, LOADER_URL
 
 SRC = "sensor.phone_last_notification"
@@ -238,7 +239,10 @@ def test_version_command_and_versions_match(hass):
     component = Path(integration.__file__).parent
     card = (component / "frontend" / "lebensretter-card.js").read_text(encoding="utf-8")
     assert "new URL(import.meta.url)" in card
-    assert re.search(r'catch \(e\) \{ return "([\d.]+)"; \}', card).group(1) == FRONTEND_VERSION
+    assert re.search(r'const FALLBACK_VERSION = "([^"]+)"', card)[1] == FRONTEND_VERSION
+    # Neu geladen wird nur, wenn jemand auf den Knopf tippt
+    assert card.count("location.reload()") == 1
+    assert '"[data-reload]")?.addEventListener("click", () => location.reload())' in card
     assert json.loads((component / "manifest.json").read_text(encoding="utf-8"))["version"] == FRONTEND_VERSION
 
 
@@ -373,3 +377,57 @@ async def test_announced_probe_survives_restart(hass):
     await press(hass, "button.lebensretter_announce_test_alarm")
     await restart(hass, entry, source=(ALARM, 0))
     assert hass.states.get("binary_sensor.lebensretter_alarm").attributes["probealarm"]
+
+
+async def test_broken_message_does_not_stop_the_incident(hass, monkeypatch, caplog):
+    """Scheitert der Text an die Angehörigen, laufen Einsatz, eigene Buttons und Erinnerung trotzdem."""
+    own = async_mock_service(hass, "notify", "mobile_app_me")
+    family = async_mock_service(hass, "notify", "mobile_app_family")
+    monkeypatch.setattr(manager, "MSG_ALARM", "{gibt_es_nicht}")
+    await setup(hass, {"notify_self": "mobile_app_me", "notify_services": ["mobile_app_family"], "notify_on_alarm": True})
+    await notify(hass, *ALARM)
+    assert get(hass, "binary_sensor.lebensretter_alarm") == "on"
+    assert not family and len(own) == 1
+    assert "konnte nicht erstellt werden" in caplog.text
+
+
+async def test_broken_phone_does_not_stop_the_others(hass, caplog):
+    async def broken(call):
+        raise ValueError("kaputt")
+
+    hass.services.async_register("notify", "mobile_app_kaputt", broken)
+    family = async_mock_service(hass, "notify", "mobile_app_family")
+    phones = [None, "mobile_app_fehlt", "mobile_app_kaputt", "notify.mobile_app_family"]
+    await setup(hass, {"notify_services": phones, "notify_on_alarm": True, "person_name": "Alex"})
+    await notify(hass, *ALARM)
+    assert [c.data["message"] for c in family] == ["Alex wurde zu einer Reanimation alarmiert."]
+    assert "mobile_app_kaputt fehlgeschlagen" in caplog.text
+
+
+def test_message_texts_only_use_known_placeholders():
+    texts = {key: value for key, value in vars(const).items() if key.startswith("MSG_")}
+    assert len(texts) == 7
+    for text in texts.values():
+        assert text.strip() and "{" not in text.format(name="Alex")
+
+
+@pytest.mark.parametrize("lang", ["de", "en"])
+def test_every_option_has_a_text(lang):
+    """Alles Auswählbare braucht einen Text, in beiden Sprachen der Einstellungen."""
+    component = Path(integration.__file__).parent
+    texts = json.loads((component / "translations" / f"{lang}.json").read_text(encoding="utf-8"))
+    base = json.loads((component / "strings.json").read_text(encoding="utf-8"))
+
+    def keys(node, path=()):
+        if isinstance(node, dict):
+            return {k for name, child in node.items() for k in keys(child, (*path, name))}
+        assert node.strip(), path
+        return {path}
+
+    assert keys(texts) == keys(base)
+    options = {value for key, value in vars(const).items() if key.startswith("CONF_")}
+    steps = texts["options"]["step"]
+    assert {field for step in steps.values() for field in step.get("data", {})} == options
+    entity = texts["entity"]
+    assert set(entity["sensor"]["status"]["state"]) == set(const.STATUSES)
+    assert set(entity["event"]["einsatz"]["state_attributes"]["event_type"]["state"]) == set(const.EVENT_TYPES)

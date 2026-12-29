@@ -34,11 +34,18 @@ Wirst du zu einer Reanimation alarmiert, kann dein Zuhause reagieren: Musik paus
 
 Du brauchst ein **Android**-Handy mit der Home Assistant Companion App (iOS bietet keine Benachrichtigungssensoren).
 
-### HACS (benutzerdefiniertes Repository)
+### Marketplace
 
-1. HACS → drei Punkte (oben rechts) → **Benutzerdefinierte Repositories**
-2. `https://github.com/Teejay39/HA-Lebensretter` mit der Kategorie **Integration** hinzufügen
-3. **Lebensretter** installieren und Home Assistant neu starten
+So heißt HACS seit Home Assistant 2026.11. Lebensretter steht dort nicht in der Liste, du fügst es als **benutzerdefiniertes Repository** hinzu:
+
+1. Auf den Button klicken und bestätigen, dass du das Repository hinzufügen möchtest
+2. **Installieren** wählen
+3. Home Assistant neu starten
+
+[![Öffne dein Home Assistant und zeige das Repository im Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Teejay39&repository=HA-Lebensretter&category=integration)
+
+Ohne den Button: im Marketplace **Über Link hinzufügen** wählen und `https://github.com/Teejay39/HA-Lebensretter` eingeben.
+Vor Home Assistant 2026.11: HACS → drei Punkte (oben rechts) → **Benutzerdefinierte Repositories**, dieselbe Adresse, Kategorie **Integration**.
 
 ### Manuell
 
@@ -52,6 +59,8 @@ Du brauchst ein **Android**-Handy mit der Home Assistant Companion App (iOS biet
 3. Den Benachrichtigungssensor wählen. Alles Weitere ist optional und steht unter [Einstellungen](#einstellungen).
 4. Dashboard bearbeiten → **Karte hinzufügen → Lebensretter**
 
+Die Karte lädt sich selbst, du musst keine Dashboard-Ressource eintragen. Nach einem Update zeigt sie auf offenen Seiten (etwa einem Wandtablet) **Neue Version verfügbar** mit dem Knopf **Neu laden**, auch wenn sie ohne Einsatz sonst unsichtbar ist. Einmal tippen lädt die Seite neu und aktualisiert alle Karten.
+
 ## Design
 
 Zum Vergrößern anklicken. Die Karte folgt dem hellen oder dunklen Design deines Home Assistant.
@@ -61,8 +70,8 @@ Zum Vergrößern anklicken. Die Karte folgt dem hellen oder dunklen Design deine
 Roter, pulsierender Rahmen mit Status, Einsatzdauer und Alarmzeit.
 
 <p align="center">
-  <a href="docs/images/karte-dunkel.png"><img src="docs/images/karte-dunkel.png" alt="Die Karte bei einem Einsatz, hell, dunkel" width="300"></a>
-  <a href="docs/images/karte-hell.png"><img src="docs/images/karte-hell.png" alt="Die Karte bei einem Einsatz, hell, hell" width="300"></a>
+  <a href="https://github.com/Teejay39/HA-Lebensretter/blob/main/docs/images/karte-dunkel.png"><img src="docs/images/karte-dunkel.png" alt="Die Karte bei einem Einsatz, dunkel" width="300"></a>
+  <a href="https://github.com/Teejay39/HA-Lebensretter/blob/main/docs/images/karte-hell.png"><img src="docs/images/karte-hell.png" alt="Die Karte bei einem Einsatz, hell" width="300"></a>
 </p>
 
 ### Für Angehörige
@@ -70,8 +79,8 @@ Roter, pulsierender Rahmen mit Status, Einsatzdauer und Alarmzeit.
 Alle außer der alarmierten Person sehen dieselbe Karte ohne Buttons und können nichts drücken. Das passiert von selbst, sobald in den Einstellungen deine `person` gewählt ist und sie mit deinem Benutzer verknüpft ist.
 
 <p align="center">
-  <a href="docs/images/karte-angehoerige-dunkel.png"><img src="docs/images/karte-angehoerige-dunkel.png" alt="Die Karte für Angehörige, ohne Buttons, dunkel" width="300"></a>
-  <a href="docs/images/karte-angehoerige.png"><img src="docs/images/karte-angehoerige.png" alt="Die Karte für Angehörige, ohne Buttons, hell" width="300"></a>
+  <a href="https://github.com/Teejay39/HA-Lebensretter/blob/main/docs/images/karte-angehoerige-dunkel.png"><img src="docs/images/karte-angehoerige-dunkel.png" alt="Die Karte für Angehörige, ohne Buttons, dunkel" width="300"></a>
+  <a href="https://github.com/Teejay39/HA-Lebensretter/blob/main/docs/images/karte-angehoerige.png"><img src="docs/images/karte-angehoerige.png" alt="Die Karte für Angehörige, ohne Buttons, hell" width="300"></a>
 </p>
 
 ### Probealarm
@@ -79,8 +88,8 @@ Alle außer der alarmierten Person sehen dieselbe Karte ohne Buttons und können
 Dieselbe Karte in Orange, damit man einen Test sofort erkennt.
 
 <p align="center">
-  <a href="docs/images/karte-probealarm-dunkel.png"><img src="docs/images/karte-probealarm-dunkel.png" alt="Die Karte bei einem Probealarm, dunkel" width="300"></a>
-  <a href="docs/images/karte-probealarm.png"><img src="docs/images/karte-probealarm.png" alt="Die Karte bei einem Probealarm, hell" width="300"></a>
+  <a href="https://github.com/Teejay39/HA-Lebensretter/blob/main/docs/images/karte-probealarm-dunkel.png"><img src="docs/images/karte-probealarm-dunkel.png" alt="Die Karte bei einem Probealarm, dunkel" width="300"></a>
+  <a href="https://github.com/Teejay39/HA-Lebensretter/blob/main/docs/images/karte-probealarm.png"><img src="docs/images/karte-probealarm.png" alt="Die Karte bei einem Probealarm, hell" width="300"></a>
 </p>
 
 ### Ruhe
@@ -88,8 +97,8 @@ Dieselbe Karte in Orange, damit man einen Test sofort erkennt.
 Nur sichtbar, wenn `show_idle` eingeschaltet ist.
 
 <p align="center">
-  <a href="docs/images/karte-ruhe-dunkel.png"><img src="docs/images/karte-ruhe-dunkel.png" alt="Die Karte ohne Einsatz, dunkel" width="300"></a>
-  <a href="docs/images/karte-ruhe.png"><img src="docs/images/karte-ruhe.png" alt="Die Karte ohne Einsatz, hell" width="300"></a>
+  <a href="https://github.com/Teejay39/HA-Lebensretter/blob/main/docs/images/karte-ruhe-dunkel.png"><img src="docs/images/karte-ruhe-dunkel.png" alt="Die Karte ohne Einsatz, dunkel" width="300"></a>
+  <a href="https://github.com/Teejay39/HA-Lebensretter/blob/main/docs/images/karte-ruhe.png"><img src="docs/images/karte-ruhe.png" alt="Die Karte ohne Einsatz, hell" width="300"></a>
 </p>
 
 ## Kartenoptionen

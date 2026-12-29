@@ -314,7 +314,7 @@ class LebensretterManager:
         minutes = self.entry.options.get(CONF_DURATION, DEFAULT_DURATION)
         self._schedule_end(self.started_at + timedelta(minutes=minutes))
         if self.entry.options.get(CONF_NOTIFY_ALARM, False):
-            self._notify(MSG_PROBE if probe else MSG_ALARM.format(name=self.name))
+            self._notify(MSG_PROBE if probe else MSG_ALARM)
         self._notify_self()
         self._reminded = False
         self._schedule_reminder()
@@ -386,7 +386,7 @@ class LebensretterManager:
             self._count_incident()
             self._log_incident(dt_util.utcnow(), reason)
             if reason == END_HOME and self.entry.options.get(CONF_NOTIFY_RETURN, True):
-                self._notify(MSG_RETURN.format(name=self.name))
+                self._notify(MSG_RETURN)
         self._finish(reason)
 
     @callback
@@ -397,7 +397,7 @@ class LebensretterManager:
             return
         # Wer vom Alarm erfahren hat, bekommt auch die Entwarnung.
         if not self.probe and self.entry.options.get(CONF_NOTIFY_ALARM, False):
-            self._notify(MSG_DISMISSED.format(name=self.name))
+            self._notify(MSG_DISMISSED)
         self._finish(END_DISMISSED)
 
     @callback
@@ -407,8 +407,8 @@ class LebensretterManager:
         self.away_at_alarm = False
         self.end_reason = reason
         self._cancel_reminder_timer()
-        self._send_self("clear_notification", {})
-        self._send_self("clear_notification", {}, tag="erinnerung")
+        self._clear_self()
+        self._clear_self(tag="erinnerung")
         self._publish(EVENT_END)
 
     @callback
@@ -431,7 +431,7 @@ class LebensretterManager:
         if self.status == STATUS_IDLE:
             return
         self._reminded = True
-        self._send_self("clear_notification", {})
+        self._clear_self()
         self._send_buttons(MSG_REMINDER, "Lebensretter Erinnerung", "default", tag="erinnerung")
         self._publish(None)
 
@@ -443,32 +443,48 @@ class LebensretterManager:
 
     @callback
     def _send_buttons(self, message: str, channel: str, importance: str, tag: str = "") -> None:
-        actions = []
-        if self._app and not self.probe:
-            actions.append({"action": "URI", "title": "App öffnen", "uri": f"app://{self._app}"})
-        actions += [
-            {"action": f"{ACTION_DISMISS}_{self.entry.entry_id}", "title": "Nicht angenommen"},
-            {"action": f"{ACTION_END}_{self.entry.entry_id}", "title": "Einsatz beenden"},
-        ]
-        data = {"channel": channel, "importance": importance, "sticky": "true", "actions": actions}
-        if self._app and not self.probe:
-            data["clickAction"] = f"app://{self._app}"
-        self._send_self(message, data, f"{MSG_TITLE} Probealarm" if self.probe else MSG_TITLE, tag)
+        def build() -> dict[str, Any]:
+            actions = []
+            if self._app and not self.probe:
+                actions.append({"action": "URI", "title": "App öffnen", "uri": f"app://{self._app}"})
+            actions += [
+                {"action": f"{ACTION_DISMISS}_{self.entry.entry_id}", "title": "Nicht angenommen"},
+                {"action": f"{ACTION_END}_{self.entry.entry_id}", "title": "Einsatz beenden"},
+            ]
+            data = {
+                "tag": self._tag(tag),
+                "channel": channel,
+                "importance": importance,
+                "sticky": "true",
+                "actions": actions,
+            }
+            if self._app and not self.probe:
+                data["clickAction"] = f"app://{self._app}"
+            title = f"{MSG_TITLE} Probealarm" if self.probe else MSG_TITLE
+            return {"title": title, "message": message, "data": data}
+
+        self._send(self.entry.options.get(CONF_NOTIFY_SELF), build)
 
     @callback
-    def _send_self(self, message: str, data: dict[str, Any], title: str | None = None, tag: str = "") -> None:
-        if not (service := self.entry.options.get(CONF_NOTIFY_SELF)):
-            return
-        full_tag = "_".join(filter(None, (DOMAIN, self.entry.entry_id, tag)))
-        payload: dict[str, Any] = {"message": message, "data": {"tag": full_tag, **data}}
-        if title:
-            payload["title"] = title
-        self._call("notify", service.removeprefix("notify."), payload)
+    def _clear_self(self, tag: str = "") -> None:
+        self._send(
+            self.entry.options.get(CONF_NOTIFY_SELF),
+            lambda: {"message": "clear_notification", "data": {"tag": self._tag(tag)}},
+        )
+
+    def _tag(self, tag: str) -> str:
+        return "_".join(filter(None, (DOMAIN, self.entry.entry_id, tag)))
 
     @callback
-    def _notify(self, message: str) -> None:
+    def _notify(self, text: str) -> None:
+        """Nachricht an alle Angehörigen. {name} wird erst beim Bauen eingesetzt, damit ein Fehler dabei nichts aufhält."""
         for service in self.entry.options.get(CONF_NOTIFY, []):
-            self._call("notify", service.removeprefix("notify."), {"title": MSG_TITLE, "message": message})
+            self._send(service, lambda: {"title": MSG_TITLE, "message": text.format(name=self.name)})
+
+    @callback
+    def _send(self, service: str | None, build: Callable[[], dict[str, Any]]) -> None:
+        if service:
+            self._call("notify", str(service).removeprefix("notify."), build)
 
     @callback
     def _count_incident(self) -> None:
@@ -482,25 +498,35 @@ class LebensretterManager:
         if not calendar or not self.started_at:
             return
         # Bewusst nur Zeiten, keine Angaben zu Ort oder Patient.
+        started_at = self.started_at
         self._call(
             "calendar",
             "create_event",
-            {
+            lambda: {
                 "entity_id": calendar,
                 "summary": CALENDAR_SUMMARY,
                 "description": f"Ende: {reason}",
-                "start_date_time": dt_util.as_local(self.started_at),
-                "end_date_time": dt_util.as_local(max(end, self.started_at + timedelta(minutes=1))),
+                "start_date_time": dt_util.as_local(started_at),
+                "end_date_time": dt_util.as_local(max(end, started_at + timedelta(minutes=1))),
             },
         )
 
     @callback
-    def _call(self, domain: str, service: str, data: dict[str, Any]) -> None:
+    def _call(self, domain: str, service: str, build: Callable[[], dict[str, Any]]) -> None:
+        """Aktion ausführen. Weder ein Fehler beim Bauen noch beim Senden darf den Einsatz oder andere Meldungen stören."""
+        try:
+            data = build()
+        except Exception:
+            _LOGGER.exception("Meldung für %s.%s konnte nicht erstellt werden", domain, service)
+            return
+
         async def run() -> None:
             try:
                 await self.hass.services.async_call(domain, service, data, blocking=True)
             except HomeAssistantError as err:
                 _LOGGER.warning("Aktion %s.%s fehlgeschlagen: %s", domain, service, err)
+            except Exception:
+                _LOGGER.exception("Aktion %s.%s fehlgeschlagen", domain, service)
 
         self.entry.async_create_task(self.hass, run())
 

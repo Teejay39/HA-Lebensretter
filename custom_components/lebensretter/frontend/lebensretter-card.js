@@ -1,51 +1,29 @@
 // Lebensretter-Karte: zeigt rot pulsierend, dass ein Einsatz läuft.
-// Kommt aus der Adresse, unter der die Karte geladen wurde (?v=<Version>-<Hash>), damit erkennt die Karte, dass der
-// Browser eine alte Version geladen hat. Der Notfallwert muss zu FRONTEND_VERSION in const.py passen (ein Test prüft das).
-const CARD_VERSION = (() => {
-  try { return new URL(import.meta.url).searchParams.get("v").split("-")[0]; } catch (e) { return "0.5.1"; }
-})();
+// Die Version kommt aus der Adresse, unter der die Karte geladen wurde (?v=<Version>-<Hash>). Damit erkennt sie, dass der
+// Browser eine alte Version geladen hat. Der Notfallwert gilt nur, wenn die Adresse keine Version trägt; er muss zu
+// FRONTEND_VERSION in const.py passen (ein Test prüft das).
+const FALLBACK_VERSION = "0.5.2";
+const CARD_VERSION = new URL(import.meta.url).searchParams.get("v")?.match(/^\d+\.\d+\.\d+/)?.[0] || FALLBACK_VERSION;
 
-// Nach einem Update behält eine offene Seite (etwa ein Wandtablet) die alte Karte. Nach jeder (Wieder-)Verbindung
-// wird die Version der Integration abgefragt. Ist sie neuer, lädt die Seite einmal neu, sobald es niemanden stört.
-const RELOAD_KEY = "lebensretter-reloaded-for";
-const dashboards = new Set(); // Dashboards, auf denen die Karte vorkommt (auch unsichtbar)
+// Eine offene Seite (etwa ein Wandtablet) behält nach einem Update die alte Karte. Nach jeder (Wieder-)Verbindung wird
+// die Version der Integration abgefragt. Ist sie neuer, zeigt jede Karte „Neu laden“. Neu geladen wird nur auf Tippen.
+const cards = new Set(); // Alle Karten, auch ausgeblendete: Die nimmt Home Assistant aus der Seite, daher schwach gemerkt
+let updateReady = false;
 let watched = null;
 let versionTimer = null;
-let reloadTimer = null;
-let lastInput = 0;
-for (const ev of ["pointerdown", "keydown"]) window.addEventListener(ev, () => { lastInput = Date.now(); }, { capture: true, passive: true });
 
-const panel = () => location.pathname.split("/")[1];
 const isNewer = (a, b) => {
   const [x, y] = [a, b].map((v) => String(v || "").split(".").map((n) => parseInt(n, 10) || 0));
   for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
   return false;
 };
-// Schon einmal für diese Version neu geladen? Ohne Speicher lieber nie, sonst droht eine Endlosschleife.
-const reloadTried = (version) => {
-  try { return sessionStorage.getItem(RELOAD_KEY) === version; } catch (e) { return true; }
-};
-// Offene Formulare anderer Karten (etwa Garage oder Task Board melden sie selbst) und offene Dialoge.
-const hasOpenForm = (root) => [...root.querySelectorAll("*")].some((el) =>
-  (typeof el.hasUnsavedInput === "function" && el.hasUnsavedInput()) ||
-  (el.localName === "dialog" && el.open) ||
-  (!!el.shadowRoot && hasOpenForm(el.shadowRoot)));
-// Nicht in den Einstellungen, mitten in einer Eingabe, bei offenem Dialog oder beim Bearbeiten des Dashboards.
-const reloadDisturbs = () => {
-  if (!dashboards.has(panel()) || ["config", "developer-tools", "profile"].includes(panel())) return true;
-  if (Date.now() - lastInput < 10000) return true;
-  if (new URLSearchParams(location.search).has("edit") || (history.state && history.state.dialog)) return true;
-  let el = document.activeElement;
-  while (el && el.shadowRoot && el.shadowRoot.activeElement) el = el.shadowRoot.activeElement;
-  if (el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)) && el.type !== "checkbox") return true;
-  return hasOpenForm(document);
-};
-const reloadWhenIdle = (version) => {
-  clearTimeout(reloadTimer);
-  if (reloadTried(version)) return;
-  if (reloadDisturbs()) { reloadTimer = setTimeout(() => reloadWhenIdle(version), 3000); return; }
-  try { sessionStorage.setItem(RELOAD_KEY, version); } catch (e) { return; }
-  location.reload();
+const showUpdate = () => {
+  updateReady = true;
+  for (const ref of cards) {
+    const card = ref.deref();
+    if (card) card.showUpdate();
+    else cards.delete(ref);
+  }
 };
 // Startet Home Assistant noch, kennt es den Befehl noch nicht: dann alle 5 s noch einmal fragen, bis es klappt.
 let versionAttempt = 0;
@@ -54,7 +32,7 @@ const checkVersion = async (connection) => {
   const current = ++versionAttempt;
   try {
     const { version } = await connection.sendMessagePromise({ type: "lebensretter/version" });
-    if (isNewer(version, CARD_VERSION)) reloadWhenIdle(version);
+    if (isNewer(version, CARD_VERSION)) showUpdate();
   } catch (e) {
     // Nur die neueste Anfrage fragt weiter, sonst liefen nach mehreren Verbindungen mehrere Ketten nebeneinander.
     if (current === versionAttempt) versionTimer = setTimeout(() => checkVersion(connection), 5000);
@@ -97,6 +75,11 @@ const STYLE = `
   button:hover { filter: brightness(1.08); }
   button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
   button ha-icon { --mdc-icon-size: 18px; }
+  .upd { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 8px 10px;
+         margin-bottom: 12px; border-radius: 8px; font-size: .875rem; color: var(--primary-text-color);
+         background: color-mix(in srgb, var(--primary-color) 18%, transparent); }
+  .upd button { flex: none; min-height: 32px; padding: 4px 14px; border-radius: 16px; font-size: inherit; font-weight: 500;
+                background: var(--primary-color); color: var(--text-primary-color, #fff); }
   @container (min-width: 600px) {
     .body.lauf { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 14px; }
     .knoepfe { grid-column: 1 / -1; }
@@ -107,6 +90,11 @@ const STYLE = `
 `;
 
 class LebensretterCard extends HTMLElement {
+  constructor() {
+    super();
+    cards.add(new WeakRef(this));
+  }
+
   static getStubConfig() { return { show_buttons: true }; }
 
   static getConfigForm() {
@@ -129,11 +117,13 @@ class LebensretterCard extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
-    dashboards.add(panel());
     watchVersion(hass.connection);
     this._render();
   }
   set preview(value) { this._preview = value; this._key = null; this._render(); }
+
+  // Hinweis „Neue Version verfügbar“. Dafür erscheint die Karte auch ohne Einsatz.
+  showUpdate() { this._render(); }
 
   connectedCallback() { this._timer = setInterval(() => this._time(), 1000); }
   disconnectedCallback() { clearInterval(this._timer); }
@@ -159,13 +149,13 @@ class LebensretterCard extends HTMLElement {
     if (!this._hass || !this._config) return;
     const state = this._hass.states[this._entity()];
     const on = state && state.state === "on";
-    const hide = !on && !this._config.show_idle && !this._preview;
+    const hide = !on && !this._config.show_idle && !this._preview && !updateReady;
     if (this.hidden !== hide) {
       this.hidden = hide;
       this.dispatchEvent(new CustomEvent("card-visibility-changed", { bubbles: true, composed: true }));
     }
     const a = (state && state.attributes) || {};
-    const key = JSON.stringify([on, a.probealarm, a.vor_ort, a.unterwegs, a.name, a.seit, a.user_id, !!state]);
+    const key = JSON.stringify([on, a.probealarm, a.vor_ort, a.unterwegs, a.name, a.seit, a.user_id, !!state, updateReady]);
     if (key === this._key) return;
     // Buttons nur für die alarmierte Person, alle anderen lesen nur mit.
     const buttons = on && this._config.show_buttons && (!a.user_id || (this._hass.user || {}).id === a.user_id);
@@ -182,7 +172,9 @@ class LebensretterCard extends HTMLElement {
     }
     this._since = on && a.seit ? new Date(a.seit) : null;
     this.shadowRoot.innerHTML = `<style>${STYLE}</style>
-      <ha-card class="${css}"><div class="body ${this._since ? "lauf" : ""}">
+      <ha-card class="${css}">
+        ${updateReady ? `<div class="upd" role="status"><span>Neue Version verfügbar</span><button type="button" data-reload>Neu laden</button></div>` : ""}
+        <div class="body ${this._since ? "lauf" : ""}">
         <div class="kopf"><ha-icon icon="${icon}"></ha-icon>
           <div class="kopftext"><div class="titel">${title}</div><div class="meta"></div></div>
           ${pill ? `<span class="pill">${pill}</span>` : ""}</div>
@@ -194,7 +186,8 @@ class LebensretterCard extends HTMLElement {
           <button data-key="end"><ha-icon icon="mdi:check"></ha-icon>Einsatz beenden</button></div>` : ""}
       </div></ha-card>`;
     this.shadowRoot.querySelector(".meta").textContent = meta; // Name kommt vom Nutzer, nie als HTML
-    this.shadowRoot.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+    this.shadowRoot.querySelector("[data-reload]")?.addEventListener("click", () => location.reload());
+    this.shadowRoot.querySelectorAll("[data-key]").forEach((b) => b.addEventListener("click", () => {
       const entity_id = this._button(b.dataset.key);
       if (entity_id) this._hass.callService("button", "press", { entity_id });
     }));
