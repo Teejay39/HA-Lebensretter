@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.5.2
+
+- **Geändert:** Offene Seiten laden nach einem Update nicht mehr von selbst neu. Die Karte zeigt stattdessen **Neue Version verfügbar** mit dem Knopf **Neu laden**, auch wenn sie ohne Einsatz sonst unsichtbar ist. Den Knopf siehst du ab dem nächsten Update: Seiten mit 0.5.1 laden noch ein letztes Mal selbst neu.
+- **Behoben:** Ließ sich eine Nachricht nicht erstellen oder senden, konnte das den Ablauf des Einsatzes stören. Jetzt entfällt nur diese eine Nachricht und der Fehler steht im Protokoll.
+- **Geändert:** Die Anleitung beschreibt die Installation über den Marketplace, wie HACS seit Home Assistant 2026.11 heißt, mit einem Button, der Lebensretter direkt öffnet.
+
 ## 0.5.1
 
 - **Neu: zurück ins Menü.** Nach **OK** in einer Kategorie kommst du wieder ins Einstellungsmenü und kannst gleich die nächste öffnen, ohne den Dialog neu zu öffnen. Jede Kategorie ist sofort gespeichert. **Fertig** schließt den Dialog.
